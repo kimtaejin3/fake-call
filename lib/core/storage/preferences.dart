@@ -25,4 +25,7 @@ abstract class PrefKeys {
 
   /// 사용자가 저장해 둔 발신자 이름 태그.
   static const callerTags = 'caller_tags';
+
+  /// 사용자가 꾸민 통화 화면 설정 ([CallScreenConfig] 의 JSON).
+  static const callScreen = 'call_screen';
 }

@@ -114,7 +114,10 @@ class CallPalette {
   );
 
   static CallPalette of(BuildContext context) =>
-      callStyleOf(context) == CallStyle.ios ? ios : android;
+      forStyle(callStyleOf(context));
+
+  static CallPalette forStyle(CallStyle style) =>
+      style == CallStyle.ios ? ios : android;
 }
 
 /// 통화 화면 배경.
@@ -185,17 +188,25 @@ enum CallBackground {
 class CallBackgroundView extends StatelessWidget {
   const CallBackgroundView({
     super.key,
-    required this.background,
+    required this.colors,
     required this.child,
   });
 
-  final CallBackground background;
+  /// 대각선 그라데이션 색(왼쪽 위 → 오른쪽 아래). 프리셋이면
+  /// [CallBackground.colors], 직접 만든 배경이면 사용자가 고른 색.
+  final List<Color> colors;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(gradient: background.gradient),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ),
+      ),
       child: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(

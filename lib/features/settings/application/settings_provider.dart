@@ -1,6 +1,10 @@
+import 'dart:convert';
+
+import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/preferences.dart';
+import '../../../core/theme/call_screen_config.dart';
 import '../../../core/theme/call_theme.dart';
 
 /// 수신 시 어떻게 알릴지.
@@ -79,3 +83,48 @@ final callBackgroundProvider =
     NotifierProvider<CallBackgroundNotifier, CallBackground>(
   CallBackgroundNotifier.new,
 );
+
+class CallScreenConfigNotifier extends Notifier<CallScreenConfig> {
+  @override
+  CallScreenConfig build() {
+    final saved = ref.watch(sharedPreferencesProvider)?.getString(
+          PrefKeys.callScreen,
+        );
+    if (saved == null) return CallScreenConfig.defaults;
+    try {
+      return CallScreenConfig.fromJson(jsonDecode(saved));
+    } on FormatException {
+      return CallScreenConfig.defaults;
+    }
+  }
+
+  void update(CallScreenConfig Function(CallScreenConfig) change) {
+    state = change(state);
+    ref.read(sharedPreferencesProvider)?.setString(
+          PrefKeys.callScreen,
+          jsonEncode(state.toJson()),
+        );
+  }
+
+  /// 배경까지 포함해 처음 모습으로 되돌린다.
+  void reset() {
+    state = CallScreenConfig.defaults;
+    ref.read(sharedPreferencesProvider)?.remove(PrefKeys.callScreen);
+    ref.read(callBackgroundProvider.notifier).select(CallBackground.purple);
+  }
+}
+
+/// 통화 화면 꾸미기 설정. 기기에 저장되어 앱을 다시 켜도 유지된다.
+final callScreenConfigProvider =
+    NotifierProvider<CallScreenConfigNotifier, CallScreenConfig>(
+  CallScreenConfigNotifier.new,
+);
+
+/// 지금 통화 화면에 깔 배경 색(위 → 아래). 직접 만든 색이 있으면 그것을,
+/// 없으면 고른 프리셋을 쓴다.
+final callBackgroundColorsProvider = Provider<List<Color>>((ref) {
+  final custom = ref.watch(
+    callScreenConfigProvider.select((c) => c.customColors),
+  );
+  return custom ?? ref.watch(callBackgroundProvider).colors;
+});

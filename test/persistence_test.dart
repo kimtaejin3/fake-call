@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +16,24 @@ import 'package:ai_fake_call/core/theme/app_theme.dart';
 Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));
+}
+
+/// 통화 화면 꾸미기의 긴 목록을 [text] 가 화면에 들어올 때까지 내린다.
+///
+/// 목록 안에 가로로 넘기는 색 줄도 있어서 어느 쪽을 굴릴지 집어줘야 한다.
+Future<void> scrollEditorTo(WidgetTester tester, String text) async {
+  await tester.scrollUntilVisible(
+    find.text(text),
+    200,
+    scrollable: find
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.ensureVisible(find.text(text));
+  await settle(tester);
 }
 
 /// 앱을 껐다 켜도 설정과 마지막 발신자 이름이 남는지 검증한다.
@@ -89,21 +109,49 @@ void main() {
     expect(find.text('진동만'), findsOneWidget);
   });
 
-  testWidgets('통화 화면 배경을 고르면 저장된다', (tester) async {
+  testWidgets('통화 화면 꾸미기에서 배경을 고르면 저장된다', (tester) async {
     final prefs = await pumpAppWith(tester, {});
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await settle(tester);
-    // 기본값은 실제 아이폰 캡쳐의 보라 배경.
-    expect(find.text('보라'), findsOneWidget);
+    await tester.tap(find.text('통화 화면 꾸미기'));
+    await settle(tester);
 
-    await tester.tap(find.text('통화 화면 배경'));
+    await scrollEditorTo(tester, '파랑');
     await settle(tester);
     await tester.tap(find.text('파랑'));
     await settle(tester);
 
     expect(prefs.getString(PrefKeys.callBackground), 'blue');
-    expect(find.text('파랑'), findsOneWidget);
+  });
+
+  testWidgets('통화 화면 꾸미기 설정이 저장되고 다시 읽힌다', (tester) async {
+    final prefs = await pumpAppWith(tester, {});
+
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await settle(tester);
+    await tester.tap(find.text('통화 화면 꾸미기'));
+    await settle(tester);
+
+    await tester.tap(find.text('안드로이드형'));
+    await settle(tester);
+    await scrollEditorTo(tester, '보조 버튼');
+    await settle(tester);
+    await tester.tap(find.text('보조 버튼'));
+    await settle(tester);
+
+    final saved = jsonDecode(prefs.getString(PrefKeys.callScreen)!) as Map;
+    expect(saved['styleMode'], 'android');
+    expect(saved['showSecondaryActions'], false);
+  });
+
+  testWidgets('통화 화면 설정이 망가져 있어도 기본값으로 버틴다', (tester) async {
+    await pumpAppWith(tester, {PrefKeys.callScreen: '{not json'});
+
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await settle(tester);
+
+    expect(find.text('기기에 맞춤'), findsOneWidget);
   });
 
   testWidgets('마지막에 전화한 이름을 켤 때 이름칸에 채운다', (tester) async {
