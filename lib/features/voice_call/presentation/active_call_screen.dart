@@ -84,7 +84,9 @@ class _ActiveCallScreenState extends ConsumerState<ActiveCallScreen> {
     // 기록 탭은 화면에서 뺐지만 적재는 계속한다 — 다시 보여주기로 하면
     // 탭만 되살리면 되도록.
     final setup = ref.read(callSetupProvider);
-    ref.read(callHistoryProvider.notifier).add(
+    ref
+        .read(callHistoryProvider.notifier)
+        .add(
           CallRecord(
             callerName: setup.caller?.name ?? '알 수 없음',
             scenarioTitle: setup.scenario?.title ?? '알 수 없음',
@@ -136,6 +138,8 @@ class _ActiveCallScreenState extends ConsumerState<ActiveCallScreen> {
         body: CallBackgroundView(
           colors: colors,
           direction: config.gradientDirection,
+          animated: config.animatedBackground,
+          image: ref.watch(callBackgroundImageProvider),
           child: SafeArea(
             child: ActiveCallView(
               style: style,

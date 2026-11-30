@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/background_image_service.dart';
 import '../../../core/storage/preferences.dart';
 import '../../../core/theme/call_screen_config.dart';
 import '../../../core/theme/call_theme.dart';
@@ -31,9 +32,9 @@ enum RingtoneMode {
 class RingtoneModeNotifier extends Notifier<RingtoneMode> {
   @override
   RingtoneMode build() {
-    final saved = ref.watch(sharedPreferencesProvider)?.getString(
-          PrefKeys.ringtoneMode,
-        );
+    final saved = ref
+        .watch(sharedPreferencesProvider)
+        ?.getString(PrefKeys.ringtoneMode);
     if (saved == null) return RingtoneMode.vibrationOnly;
     // 저장된 값이 옛 버전 것이거나 손상됐을 수 있다 — 못 알아보면 기본값.
     for (final mode in RingtoneMode.values) {
@@ -44,25 +45,24 @@ class RingtoneModeNotifier extends Notifier<RingtoneMode> {
 
   void select(RingtoneMode mode) {
     state = mode;
-    ref.read(sharedPreferencesProvider)?.setString(
-          PrefKeys.ringtoneMode,
-          mode.name,
-        );
+    ref
+        .read(sharedPreferencesProvider)
+        ?.setString(PrefKeys.ringtoneMode, mode.name);
   }
 }
 
 /// 현재 벨소리 모드. 기기에 저장되어 앱을 다시 켜도 유지된다.
 final ringtoneModeProvider =
     NotifierProvider<RingtoneModeNotifier, RingtoneMode>(
-  RingtoneModeNotifier.new,
-);
+      RingtoneModeNotifier.new,
+    );
 
 class CallBackgroundNotifier extends Notifier<CallBackground> {
   @override
   CallBackground build() {
-    final saved = ref.watch(sharedPreferencesProvider)?.getString(
-          PrefKeys.callBackground,
-        );
+    final saved = ref
+        .watch(sharedPreferencesProvider)
+        ?.getString(PrefKeys.callBackground);
     for (final background in CallBackground.values) {
       if (background.name == saved) return background;
     }
@@ -71,25 +71,24 @@ class CallBackgroundNotifier extends Notifier<CallBackground> {
 
   void select(CallBackground background) {
     state = background;
-    ref.read(sharedPreferencesProvider)?.setString(
-          PrefKeys.callBackground,
-          background.name,
-        );
+    ref
+        .read(sharedPreferencesProvider)
+        ?.setString(PrefKeys.callBackground, background.name);
   }
 }
 
 /// 수신/통화 화면 배경. 기기에 저장되어 앱을 다시 켜도 유지된다.
 final callBackgroundProvider =
     NotifierProvider<CallBackgroundNotifier, CallBackground>(
-  CallBackgroundNotifier.new,
-);
+      CallBackgroundNotifier.new,
+    );
 
 class CallScreenConfigNotifier extends Notifier<CallScreenConfig> {
   @override
   CallScreenConfig build() {
-    final saved = ref.watch(sharedPreferencesProvider)?.getString(
-          PrefKeys.callScreen,
-        );
+    final saved = ref
+        .watch(sharedPreferencesProvider)
+        ?.getString(PrefKeys.callScreen);
     if (saved == null) return CallScreenConfig.defaults;
     try {
       return CallScreenConfig.fromJson(jsonDecode(saved));
@@ -100,10 +99,9 @@ class CallScreenConfigNotifier extends Notifier<CallScreenConfig> {
 
   void update(CallScreenConfig Function(CallScreenConfig) change) {
     state = change(state);
-    ref.read(sharedPreferencesProvider)?.setString(
-          PrefKeys.callScreen,
-          jsonEncode(state.toJson()),
-        );
+    ref
+        .read(sharedPreferencesProvider)
+        ?.setString(PrefKeys.callScreen, jsonEncode(state.toJson()));
   }
 
   /// 배경까지 포함해 처음 모습으로 되돌린다.
@@ -117,8 +115,8 @@ class CallScreenConfigNotifier extends Notifier<CallScreenConfig> {
 /// 통화 화면 꾸미기 설정. 기기에 저장되어 앱을 다시 켜도 유지된다.
 final callScreenConfigProvider =
     NotifierProvider<CallScreenConfigNotifier, CallScreenConfig>(
-  CallScreenConfigNotifier.new,
-);
+      CallScreenConfigNotifier.new,
+    );
 
 /// 지금 통화 화면에 깔 배경 색(위 → 아래). 직접 만든 색이 있으면 그것을,
 /// 없으면 고른 프리셋을 쓴다.
@@ -127,4 +125,12 @@ final callBackgroundColorsProvider = Provider<List<Color>>((ref) {
     callScreenConfigProvider.select((c) => c.customColors),
   );
   return custom ?? ref.watch(callBackgroundProvider).colors;
+});
+
+/// 통화 화면 배경 사진. 고르지 않았으면 null.
+final callBackgroundImageProvider = Provider<ImageProvider?>((ref) {
+  final path = ref.watch(
+    callScreenConfigProvider.select((c) => c.backgroundImagePath),
+  );
+  return path == null ? null : imageProviderForPath(path);
 });

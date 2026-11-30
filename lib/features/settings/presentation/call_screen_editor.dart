@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/background_image_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/call_screen_config.dart';
 import '../../../core/theme/call_theme.dart';
@@ -15,15 +16,21 @@ const _previewName = '엄마';
 
 /// 상단 문구로 자주 쓰는 라벨. 아이폰은 이름 위에 회선 종류를, 안드로이드는
 /// 맨 위에 통화 상태를 적는 자리라 고를 만한 말이 다르다.
-List<String> _captionPresetsFor(CallStyle style) => style == CallStyle.ios
-    ? const ['휴대전화', '집', '직장', '기타']
-    : const ['수신 전화', '휴대전화', '집', '직장'];
+List<String> _captionPresetsFor(CallStyle style) {
+  switch (style) {
+    case CallStyle.ios:
+      return const ['휴대전화', '집', '직장', '기타'];
+    case CallStyle.galaxy:
+      return const ['휴대전화', '집', '직장', '수신 전화'];
+    case CallStyle.android:
+      return const ['수신 전화', '휴대전화', '집', '직장'];
+  }
+}
 
 String _secondaryDescriptionFor(CallStyle style, AnswerMode mode) {
   if (style == CallStyle.android) return '수신 화면의 메시지 보내기';
-  return mode == AnswerMode.swipe
-      ? '슬라이더 위의 알림·메시지'
-      : '수신 화면의 메시지 보내기·음성 사서함';
+  if (style == CallStyle.galaxy) return '아래쪽 거절 메시지 보내기';
+  return mode == AnswerMode.swipe ? '슬라이더 위의 알림·메시지' : '수신 화면의 메시지 보내기·음성 사서함';
 }
 
 /// 통화 화면 꾸미기.
@@ -80,12 +87,7 @@ class _CallScreenEditorState extends ConsumerState<CallScreenEditor> {
           '통화 화면 꾸미기',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
-        actions: [
-          TextButton(
-            onPressed: _reset,
-            child: const Text('처음대로'),
-          ),
-        ],
+        actions: [TextButton(onPressed: _reset, child: const Text('처음대로'))],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -105,10 +107,11 @@ class _CallScreenEditorState extends ConsumerState<CallScreenEditor> {
           const SizedBox(height: 24),
           const _SectionTitle('모양'),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final mode in CallStyleMode.values) ...[
                 if (mode != CallStyleMode.values.first)
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                 Expanded(
                   child: _StyleCard(
                     mode: mode,
@@ -223,13 +226,32 @@ class _CallScreenEditorState extends ConsumerState<CallScreenEditor> {
                     ),
                   ),
                 const Divider(height: 1, color: AppColors.surfaceBorder),
-                _SwitchRow(
-                  title: '프로필 원',
-                  subtitle: '이름 첫 글자가 들어간 동그라미',
-                  value: config.showAvatarFor(style),
-                  onChanged: (v) =>
-                      _update((c) => c.copyWith(showAvatar: () => v)),
-                ),
+                if (style == CallStyle.ios) ...[
+                  _SwitchRow(
+                    title: '포스터',
+                    subtitle: '연락처 포스터처럼 이름은 크게, 첫 글자는 화면 가득',
+                    value: config.iosPoster,
+                    onChanged: (v) => _update((c) => c.copyWith(iosPoster: v)),
+                  ),
+                  const Divider(height: 1, color: AppColors.surfaceBorder),
+                ],
+                if (!(style == CallStyle.ios && config.iosPoster)) ...[
+                  _SwitchRow(
+                    title: '프로필 원',
+                    subtitle: '이름 첫 글자가 들어간 동그라미',
+                    value: config.showAvatarFor(style),
+                    onChanged: (v) =>
+                        _update((c) => c.copyWith(showAvatar: () => v)),
+                  ),
+                  if (config.showAvatarFor(style))
+                    _SwitchRow(
+                      title: '프로필 크게',
+                      subtitle: '프로필 원을 크게 보여줘요',
+                      value: config.largeAvatar,
+                      onChanged: (v) =>
+                          _update((c) => c.copyWith(largeAvatar: v)),
+                    ),
+                ],
                 const Divider(height: 1, color: AppColors.surfaceBorder),
                 _SwitchRow(
                   title: '보조 버튼',
@@ -358,6 +380,8 @@ class _PhoneScreen extends ConsumerWidget {
     return CallBackgroundView(
       colors: colors,
       direction: config.gradientDirection,
+      animated: config.animatedBackground,
+      image: ref.watch(callBackgroundImageProvider),
       // 상태바·홈 인디케이터 자리.
       child: Padding(
         padding: const EdgeInsets.only(top: 54, bottom: 34),
@@ -391,7 +415,7 @@ class _StyleCard extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
@@ -406,17 +430,20 @@ class _StyleCard extends StatelessWidget {
                 style: style,
                 config: config.copyWith(styleMode: mode),
                 active: false,
-                height: 120,
+                height: 104,
                 bezel: 2.5,
               ),
               const SizedBox(height: 8),
-              Text(
-                mode.label,
-                maxLines: 1,
-                style: TextStyle(
-                  color: selected ? AppColors.accent : AppColors.textPrimary,
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  mode.label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: selected ? AppColors.accent : AppColors.textPrimary,
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -502,7 +529,9 @@ class _BackgroundSection extends ConsumerWidget {
                       ref
                           .read(callBackgroundProvider.notifier)
                           .select(background);
-                      notifier.update((c) => c.copyWith(customColors: () => null));
+                      notifier.update(
+                        (c) => c.copyWith(customColors: () => null),
+                      );
                     },
                   ),
                 if (custom != null)
@@ -516,6 +545,33 @@ class _BackgroundSection extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
+            const _SubTitle('내 색으로 만들기'),
+            const SizedBox(height: 4),
+            const Text(
+              '동그라미를 누르면 색을 직접 고를 수 있어요. 색은 2~4개까지.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            GradientEditor(
+              // 직접 만든 게 없으면 지금 고른 프리셋에서 출발한다 — 빈 칸에서
+              // 시작하는 것보다 조금만 바꾸고 싶은 경우가 많다.
+              colors: custom ?? preset.colors,
+              direction: direction,
+              onChanged: (colors) => notifier.update(
+                (c) => c.copyWith(customColors: () => colors),
+              ),
+            ),
+            const SizedBox(height: 16),
+            _PhotoBackgroundRow(config: config),
+            const SizedBox(height: 4),
+            _SwitchRow(
+              title: '움직이는 배경',
+              subtitle: '그라데이션이 천천히 일렁여요 (갤럭시 기본 배경처럼)',
+              value: config.animatedBackground,
+              onChanged: (v) =>
+                  notifier.update((c) => c.copyWith(animatedBackground: v)),
+            ),
+            const SizedBox(height: 8),
             const _SubTitle('방향'),
             const SizedBox(height: 8),
             Wrap(
@@ -526,30 +582,80 @@ class _BackgroundSection extends ConsumerWidget {
                   ChoiceChip(
                     label: Text(d.label),
                     selected: d == direction,
-                    onSelected: (_) => notifier
-                        .update((c) => c.copyWith(gradientDirection: d)),
+                    onSelected: (_) => notifier.update(
+                      (c) => c.copyWith(gradientDirection: d),
+                    ),
                   ),
               ],
             ),
             const SizedBox(height: 16),
-            const _SubTitle('직접 만들기'),
-            const SizedBox(height: 4),
-            const Text(
-              '색을 눌러 고르고, 아래에서 색상·채도·밝기를 조절해요.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-            ),
-            const SizedBox(height: 10),
-            GradientEditor(
-              // 직접 만든 게 없으면 지금 고른 프리셋에서 출발한다 — 빈 칸에서
-              // 시작하는 것보다 조금만 바꾸고 싶은 경우가 많다.
-              colors: custom ?? preset.colors,
-              direction: direction,
-              onChanged: (colors) =>
-                  notifier.update((c) => c.copyWith(customColors: () => colors)),
-            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 배경 사진 고르기 / 빼기.
+class _PhotoBackgroundRow extends ConsumerWidget {
+  const _PhotoBackgroundRow({required this.config});
+
+  final CallScreenConfig config;
+
+  Future<void> _pick(BuildContext context, WidgetRef ref) async {
+    final service = ref.read(backgroundImageServiceProvider);
+    try {
+      final path = await service.pickAndStore();
+      if (path == null) return;
+      ref
+          .read(callScreenConfigProvider.notifier)
+          .update((c) => c.copyWith(backgroundImagePath: () => path));
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('사진을 불러오지 못했어요. 다시 시도해 주세요.')),
+      );
+    }
+  }
+
+  void _clear(WidgetRef ref) {
+    ref.read(backgroundImageServiceProvider).clear();
+    ref
+        .read(callScreenConfigProvider.notifier)
+        .update((c) => c.copyWith(backgroundImagePath: () => null));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final image = ref.watch(callBackgroundImageProvider);
+    return Row(
+      children: [
+        if (image != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image(
+              image: image,
+              width: 36,
+              height: 64,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stack) =>
+                  const SizedBox(width: 36, height: 64),
+            ),
+          ),
+          const SizedBox(width: 12),
+        ],
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => _pick(context, ref),
+            icon: const Icon(Icons.photo_outlined, size: 18),
+            label: Text(image == null ? '내 사진으로 배경 만들기' : '다른 사진 고르기'),
+          ),
+        ),
+        if (image != null) ...[
+          const SizedBox(width: 8),
+          TextButton(onPressed: () => _clear(ref), child: const Text('사진 빼기')),
+        ],
+      ],
     );
   }
 }

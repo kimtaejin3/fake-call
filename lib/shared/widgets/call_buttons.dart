@@ -135,8 +135,8 @@ class CallControlButton extends StatelessWidget {
                 color: active
                     ? palette.controlActiveIcon
                     : dimmed
-                        ? Colors.white.withValues(alpha: 0.5)
-                        : Colors.white,
+                    ? Colors.white.withValues(alpha: 0.5)
+                    : Colors.white,
               ),
             ),
           ),

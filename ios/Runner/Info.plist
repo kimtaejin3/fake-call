@@ -6,6 +6,8 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>통화 화면 배경으로 쓸 사진을 고르기 위해 사진에 접근합니다.</string>
 	<key>CFBundleDisplayName</key>
 	<string>핑계콜</string>
 	<key>CFBundleExecutable</key>

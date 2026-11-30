@@ -133,7 +133,7 @@ void main() {
     await tester.tap(find.text('통화 화면 꾸미기'));
     await settle(tester);
 
-    await tester.tap(find.text('안드로이드형'));
+    await tester.tap(find.text('픽셀형'));
     await settle(tester);
     await scrollEditorTo(tester, '보조 버튼');
     await settle(tester);
@@ -158,8 +158,8 @@ void main() {
     await settle(tester);
 
     // 프리셋(4색)에서 출발해 하나를 빼면 직접 만든 3색이 된다.
-    await scrollEditorTo(tester, '밝기');
-    await tester.tap(find.byKey(const ValueKey('gradient-remove')));
+    await scrollEditorTo(tester, '내 색으로 만들기');
+    await tester.tap(find.byKey(const ValueKey('gradient-remove-3')));
     await settle(tester);
 
     var saved = jsonDecode(prefs.getString(PrefKeys.callScreen)!) as Map;
@@ -169,18 +169,31 @@ void main() {
     // 색 추가는 4개까지.
     await tester.tap(find.byKey(const ValueKey('gradient-add')));
     await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('gradient-add')));
-    await settle(tester);
+    expect(find.byKey(const ValueKey('gradient-add')), findsNothing);
     saved = jsonDecode(prefs.getString(PrefKeys.callScreen)!) as Map;
     expect((saved['customColors'] as List).length, 4);
 
-    // 밝기 슬라이더 맨 왼쪽을 누르면 고른 색이 검정이 된다.
-    final slider = find.bySemanticsLabel('밝기');
-    final rect = tester.getRect(slider);
-    await tester.tapAt(Offset(rect.left + 2, rect.center.dy));
+    // 첫 번째 색을 눌러 HEX 로 직접 고른다.
+    await tester.tap(find.byKey(const ValueKey('gradient-stop-0')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const ValueKey('color-hex')), '#123456');
+    await settle(tester);
+    await tester.tap(find.text('이 색으로'));
     await settle(tester);
     saved = jsonDecode(prefs.getString(PrefKeys.callScreen)!) as Map;
-    expect((saved['customColors'] as List), contains(0xFF000000));
+    expect((saved['customColors'] as List).first, 0xFF123456);
+
+    // 스펙트럼 판 왼쪽 아래(채도 0, 밝기 0)를 누르면 검정.
+    await tester.tap(find.byKey(const ValueKey('gradient-stop-1')));
+    await settle(tester);
+    final box = tester.getRect(find.byKey(const ValueKey('color-sv-box')));
+    await tester.tapAt(box.bottomLeft + const Offset(1, -1));
+    await settle(tester);
+    await tester.tap(find.text('이 색으로'));
+    await settle(tester);
+    saved = jsonDecode(prefs.getString(PrefKeys.callScreen)!) as Map;
+    final second = Color((saved['customColors'] as List)[1] as int);
+    expect(second.computeLuminance(), lessThan(0.01));
   });
 
   testWidgets('통화 화면 설정이 망가져 있어도 기본값으로 버틴다', (tester) async {

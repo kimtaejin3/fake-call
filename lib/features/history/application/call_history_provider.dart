@@ -27,5 +27,5 @@ class CallHistoryNotifier extends Notifier<List<CallRecord>> {
 
 final callHistoryProvider =
     NotifierProvider<CallHistoryNotifier, List<CallRecord>>(
-  CallHistoryNotifier.new,
-);
+      CallHistoryNotifier.new,
+    );

@@ -46,7 +46,7 @@ class SoftOrb extends StatefulWidget {
 
 /// 오브 지름(D)을 1 로 봤을 때의 배치 값. 앱 아이콘(store/play/src/icon.html)
 /// 과 같은 구도라 두 그림이 어긋나지 않는다.
-const _kArtWidth = 1.20;      // 폰까지 포함한 전체 폭
+const _kArtWidth = 1.20; // 폰까지 포함한 전체 폭
 const _kPhoneLeft = 0.845;
 const _kPhoneTop = 0.182;
 const _kPhoneWidth = 0.30;
@@ -156,8 +156,7 @@ class _SoftOrbState extends State<SoftOrb> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final extra = widget.size * 0.16;
-    final artWidth =
-        widget.size * (widget.holdingPhone ? _kArtWidth : 1.0);
+    final artWidth = widget.size * (widget.holdingPhone ? _kArtWidth : 1.0);
     return RepaintBoundary(
       child: SizedBox(
         width: artWidth,

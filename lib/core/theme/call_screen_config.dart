@@ -7,7 +7,8 @@ enum CallStyleMode {
   /// 기본값. 기기 OS 에 맞춘다 — 아이폰이면 아이폰형, 그 외는 안드로이드형.
   auto('기기에 맞춤'),
   ios('아이폰형'),
-  android('안드로이드형');
+  galaxy('갤럭시형'),
+  android('픽셀형');
 
   const CallStyleMode(this.label);
 
@@ -17,9 +18,9 @@ enum CallStyleMode {
 
 /// 전화가 왔을 때 어떻게 받는 화면인지.
 ///
-/// 실제 폰은 잠금이 풀려 있으면 버튼 두 개, 잠겨 있으면 밀어서 받는 화면을
-/// 보여준다. 가짜 전화를 받는 자리에서 폰이 어느 쪽이었을지는 사람마다
-/// 달라서 고르게 한다.
+/// 아이폰·픽셀은 잠금이 풀려 있으면 버튼 두 개, 잠겨 있으면 밀어서 받는
+/// 화면을 보여준다. 갤럭시는 잠금과 상관없이 설정(전화 받기 및 끊기 >
+/// 전화 받는 제스처)에서 "밀기"와 "누르기" 중 하나를 고른다.
 enum AnswerMode {
   /// 기본값. 거절·응답 버튼 두 개.
   buttons,
@@ -29,6 +30,9 @@ enum AnswerMode {
   swipe;
 
   String labelFor(CallStyle style) {
+    if (style == CallStyle.galaxy) {
+      return this == AnswerMode.buttons ? '눌러서 받기' : '밀어서 받기';
+    }
     switch (this) {
       case AnswerMode.buttons:
         return '버튼 두 개';
@@ -38,6 +42,11 @@ enum AnswerMode {
   }
 
   String descriptionFor(CallStyle style) {
+    if (style == CallStyle.galaxy) {
+      return this == AnswerMode.buttons
+          ? '초록·빨강 버튼을 한 번 눌러서'
+          : '초록·빨강 버튼을 끌어서 (갤럭시 기본)';
+    }
     switch (this) {
       case AnswerMode.buttons:
         return '잠금이 풀린 폰에 전화가 온 모습';
@@ -54,6 +63,8 @@ CallStyle resolveCallStyle(BuildContext context, CallStyleMode mode) {
       return callStyleOf(context);
     case CallStyleMode.ios:
       return CallStyle.ios;
+    case CallStyleMode.galaxy:
+      return CallStyle.galaxy;
     case CallStyleMode.android:
       return CallStyle.android;
   }
@@ -65,7 +76,7 @@ CallStyle resolveCallStyle(BuildContext context, CallStyleMode mode) {
 /// 그 안의 요소를 켜고 끄거나 문구를 바꾸게 한다. 마음대로 배치한 화면은
 /// 옆 사람 눈에 "앱"으로 보이기 때문이다.
 ///
-/// `null` 인 값은 "스타일 기본값을 따른다"는 뜻이다. 아이폰형과 안드로이드형은
+/// `null` 인 값은 "스타일 기본값을 따른다"는 뜻이다. 모양마다
 /// 원래 보여주는 요소가 달라서(아이폰은 아바타·번호 없음), 사용자가 직접
 /// 건드리지 않은 항목은 스타일을 바꿀 때 그 스타일다운 모습으로 따라간다.
 @immutable
@@ -81,6 +92,10 @@ class CallScreenConfig {
     this.customColors,
     this.answerMode = AnswerMode.buttons,
     this.gradientDirection = GradientDirection.diagonal,
+    this.animatedBackground = false,
+    this.backgroundImagePath,
+    this.largeAvatar = false,
+    this.iosPoster = false,
   });
 
   final CallStyleMode styleMode;
@@ -110,6 +125,19 @@ class CallScreenConfig {
   /// 배경 그라데이션 방향. 프리셋에도 적용된다.
   final GradientDirection gradientDirection;
 
+  /// 배경 그라데이션이 천천히 움직인다. 갤럭시 기본 통화 배경이 이렇다.
+  final bool animatedBackground;
+
+  /// 갤러리에서 고른 배경 사진(앱 안에 복사해 둔 경로). 있으면 그라데이션
+  /// 대신 깐다.
+  final String? backgroundImagePath;
+
+  /// 프로필 원을 크게. 갤럭시 통화 배경 "레이아웃" 의 큰 프로필과 같다.
+  final bool largeAvatar;
+
+  /// 아이폰형에서 연락처 포스터처럼 이름을 크게, 이니셜을 화면 가득.
+  final bool iosPoster;
+
   /// 직접 만든 그라데이션에 쓸 수 있는 색 개수.
   static const minGradientColors = 2;
   static const maxGradientColors = 4;
@@ -117,18 +145,16 @@ class CallScreenConfig {
   static const defaults = CallScreenConfig();
 
   static String defaultCaptionFor(CallStyle style) =>
-      style == CallStyle.ios ? '휴대전화' : '수신 전화';
+      style == CallStyle.android ? '수신 전화' : '휴대전화';
 
   String captionFor(CallStyle style) {
     final text = caption?.trim();
     return (text == null || text.isEmpty) ? defaultCaptionFor(style) : text;
   }
 
-  bool showNumberFor(CallStyle style) =>
-      showNumber ?? style == CallStyle.android;
+  bool showNumberFor(CallStyle style) => showNumber ?? style != CallStyle.ios;
 
-  bool showAvatarFor(CallStyle style) =>
-      showAvatar ?? style == CallStyle.android;
+  bool showAvatarFor(CallStyle style) => showAvatar ?? style != CallStyle.ios;
 
   /// [fallback] 은 발신자에 딸린 번호.
   String numberOr(String fallback) {
@@ -147,6 +173,10 @@ class CallScreenConfig {
     List<Color>? Function()? customColors,
     AnswerMode? answerMode,
     GradientDirection? gradientDirection,
+    bool? animatedBackground,
+    String? Function()? backgroundImagePath,
+    bool? largeAvatar,
+    bool? iosPoster,
   }) {
     return CallScreenConfig(
       styleMode: styleMode ?? this.styleMode,
@@ -159,21 +189,31 @@ class CallScreenConfig {
       customColors: customColors != null ? customColors() : this.customColors,
       answerMode: answerMode ?? this.answerMode,
       gradientDirection: gradientDirection ?? this.gradientDirection,
+      animatedBackground: animatedBackground ?? this.animatedBackground,
+      backgroundImagePath: backgroundImagePath != null
+          ? backgroundImagePath()
+          : this.backgroundImagePath,
+      largeAvatar: largeAvatar ?? this.largeAvatar,
+      iosPoster: iosPoster ?? this.iosPoster,
     );
   }
 
   Map<String, Object?> toJson() => {
-        'styleMode': styleMode.name,
-        'caption': caption,
-        'showCaption': showCaption,
-        'showNumber': showNumber,
-        'number': number,
-        'showAvatar': showAvatar,
-        'showSecondaryActions': showSecondaryActions,
-        'customColors': customColors?.map((c) => c.toARGB32()).toList(),
-        'answerMode': answerMode.name,
-        'gradientDirection': gradientDirection.name,
-      };
+    'styleMode': styleMode.name,
+    'caption': caption,
+    'showCaption': showCaption,
+    'showNumber': showNumber,
+    'number': number,
+    'showAvatar': showAvatar,
+    'showSecondaryActions': showSecondaryActions,
+    'customColors': customColors?.map((c) => c.toARGB32()).toList(),
+    'answerMode': answerMode.name,
+    'gradientDirection': gradientDirection.name,
+    'animatedBackground': animatedBackground,
+    'backgroundImagePath': backgroundImagePath,
+    'largeAvatar': largeAvatar,
+    'iosPoster': iosPoster,
+  };
 
   /// 저장된 값이 옛 버전 것이거나 손상됐어도 죽지 않는다 — 못 읽는 항목은
   /// 기본값으로 둔다.
@@ -210,13 +250,18 @@ class CallScreenConfig {
       number: read<String>('number') ?? '',
       showAvatar: read<bool>('showAvatar'),
       showSecondaryActions: read<bool>('showSecondaryActions') ?? true,
-      customColors: (colors != null &&
+      customColors:
+          (colors != null &&
               colors.length >= minGradientColors &&
               colors.length <= maxGradientColors)
           ? colors
           : null,
       answerMode: answer,
       gradientDirection: direction,
+      animatedBackground: read<bool>('animatedBackground') ?? false,
+      backgroundImagePath: read<String>('backgroundImagePath'),
+      largeAvatar: read<bool>('largeAvatar') ?? false,
+      iosPoster: read<bool>('iosPoster') ?? false,
     );
   }
 
@@ -232,21 +277,29 @@ class CallScreenConfig {
       other.showSecondaryActions == showSecondaryActions &&
       other.answerMode == answerMode &&
       other.gradientDirection == gradientDirection &&
+      other.animatedBackground == animatedBackground &&
+      other.backgroundImagePath == backgroundImagePath &&
+      other.largeAvatar == largeAvatar &&
+      other.iosPoster == iosPoster &&
       _sameColors(other.customColors, customColors);
 
   @override
-  int get hashCode => Object.hash(
-        styleMode,
-        caption,
-        showCaption,
-        showNumber,
-        number,
-        showAvatar,
-        showSecondaryActions,
-        answerMode,
-        gradientDirection,
-        customColors == null ? null : Object.hashAll(customColors!),
-      );
+  int get hashCode => Object.hashAll([
+    styleMode,
+    caption,
+    showCaption,
+    showNumber,
+    number,
+    showAvatar,
+    showSecondaryActions,
+    answerMode,
+    gradientDirection,
+    animatedBackground,
+    backgroundImagePath,
+    largeAvatar,
+    iosPoster,
+    customColors == null ? null : Object.hashAll(customColors!),
+  ]);
 
   static bool _sameColors(List<Color>? a, List<Color>? b) {
     if (a == null || b == null) return a == b;

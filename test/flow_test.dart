@@ -16,8 +16,7 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('전체 가짜통화 플로우: 홈 탭 → 수신 → 통화 → 홈',
-      (tester) async {
+  testWidgets('전체 가짜통화 플로우: 홈 탭 → 수신 → 통화 → 홈', (tester) async {
     // 홈 탭은 스크롤 가능한 한 화면 구성이라 기본 800x600 테스트 표면에서는
     // 하단 섹션(딜레이 칩/CTA)이 뷰포트 밖에 놓인다. 실제 폰 화면 크기에
     // 가깝게 표면을 키워 스크롤 없이 모든 섹션을 바로 찾을 수 있게 한다.
@@ -72,8 +71,10 @@ void main() {
     // 이 다시 기본값을 채워 시간 pill 이 "30초 후"로 보인다)
     expect(find.text('30초 후'), findsOneWidget);
     final hasNavigationBar = find.byType(NavigationBar).evaluate().isNotEmpty;
-    final hasBottomNavigationBar =
-        find.byType(BottomNavigationBar).evaluate().isNotEmpty;
+    final hasBottomNavigationBar = find
+        .byType(BottomNavigationBar)
+        .evaluate()
+        .isNotEmpty;
     expect(
       hasNavigationBar || hasBottomNavigationBar,
       isTrue,

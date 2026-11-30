@@ -26,8 +26,7 @@ class IncomingCallScreen extends ConsumerStatefulWidget {
   const IncomingCallScreen({super.key});
 
   @override
-  ConsumerState<IncomingCallScreen> createState() =>
-      _IncomingCallScreenState();
+  ConsumerState<IncomingCallScreen> createState() => _IncomingCallScreenState();
 }
 
 enum _Stage { waiting, ringing }
@@ -187,6 +186,8 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
         body: CallBackgroundView(
           colors: colors,
           direction: config.gradientDirection,
+          animated: config.animatedBackground,
+          image: ref.watch(callBackgroundImageProvider),
           child: SafeArea(
             child: IncomingCallView(
               style: style,
@@ -224,20 +225,14 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
           const SizedBox(height: 12),
           const Text(
             '초 후 전화가 옵니다',
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 16,
-            ),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
           ),
           const Spacer(flex: 4),
           TextButton(
             onPressed: _cancelDuringWait,
             child: const Text(
               '취소',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 16,
-              ),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
             ),
           ),
           const SizedBox(height: 32),

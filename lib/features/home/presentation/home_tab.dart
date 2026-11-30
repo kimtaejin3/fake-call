@@ -40,16 +40,17 @@ class _HomeTabState extends ConsumerState<HomeTab> {
     super.initState();
     // 마지막에 전화한 상대를 그대로 다시 부르는 경우가 흔하다. 매번
     // 기본값으로 되돌리면 통화가 끝날 때마다 다시 타이핑해야 한다.
-    final saved = ref.read(sharedPreferencesProvider)?.getString(
-          PrefKeys.lastCallerName,
-        );
-    _nameController = TextEditingController(
-      text: (saved != null && saved.trim().isNotEmpty)
-          ? saved
-          : _kFallbackName,
-    )
-      // 이름이 비면 통화 버튼을 잠가야 하므로 변경마다 다시 그린다.
-      ..addListener(() => setState(() {}));
+    final saved = ref
+        .read(sharedPreferencesProvider)
+        ?.getString(PrefKeys.lastCallerName);
+    _nameController =
+        TextEditingController(
+            text: (saved != null && saved.trim().isNotEmpty)
+                ? saved
+                : _kFallbackName,
+          )
+          // 이름이 비면 통화 버튼을 잠가야 하므로 변경마다 다시 그린다.
+          ..addListener(() => setState(() {}));
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -61,9 +62,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
         );
       }
       if (setup.delay == null) {
-        notifier.selectDelay(
-          kDelayOptions.firstWhere((d) => d.seconds == 30),
-        );
+        notifier.selectDelay(kDelayOptions.firstWhere((d) => d.seconds == 30));
       }
     });
   }
@@ -94,10 +93,9 @@ class _HomeTabState extends ConsumerState<HomeTab> {
     // 입력 중 키보드가 떠 있으면 수신 화면 위로 남을 수 있어 먼저 내린다.
     FocusScope.of(context).unfocus();
 
-    ref.read(sharedPreferencesProvider)?.setString(
-          PrefKeys.lastCallerName,
-          name,
-        );
+    ref
+        .read(sharedPreferencesProvider)
+        ?.setString(PrefKeys.lastCallerName, name);
 
     final notifier = ref.read(callSetupProvider.notifier);
     notifier.selectCaller(_callerFor(name));
@@ -179,7 +177,8 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                         );
                       FocusScope.of(context).unfocus();
                     },
-                    canAdd: _name.isNotEmpty &&
+                    canAdd:
+                        _name.isNotEmpty &&
                         !ref.watch(callerTagsProvider).contains(_name),
                     onAdd: () {
                       ref.read(callerTagsProvider.notifier).add(_name);
@@ -189,10 +188,9 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                   ),
                   const SizedBox(height: 18),
                   _BottomPillBar(
-                    delayLabel: setup.delay?.label ??
-                        kDelayOptions
-                            .firstWhere((d) => d.seconds == 30)
-                            .label,
+                    delayLabel:
+                        setup.delay?.label ??
+                        kDelayOptions.firstWhere((d) => d.seconds == 30).label,
                     canCall: _name.isNotEmpty,
                     onTapDelay: () => _showDelaySheet(context, ref),
                     onTapCall: _startCall,
@@ -224,10 +222,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
-              '삭제',
-              style: TextStyle(color: AppColors.danger),
-            ),
+            child: const Text('삭제', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
@@ -402,8 +397,9 @@ class _CallerTagChips extends StatelessWidget {
                     ? AppColors.textPrimary
                     : AppColors.textSecondary,
                 fontSize: 14,
-                fontWeight:
-                    tag == selectedName ? FontWeight.w700 : FontWeight.w600,
+                fontWeight: tag == selectedName
+                    ? FontWeight.w700
+                    : FontWeight.w600,
               ),
               shape: const StadiumBorder(),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),

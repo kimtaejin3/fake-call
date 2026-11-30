@@ -138,11 +138,7 @@ class _IosSlideToAnswerState extends State<IosSlideToAnswer>
                   color: Colors.white,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.call,
-                  color: widget.palette.accept,
-                  size: 32,
-                ),
+                child: Icon(Icons.call, color: widget.palette.accept, size: 32),
               ),
             ),
           ),
@@ -235,77 +231,77 @@ class _AndroidSwipeToAnswerState extends State<AndroidSwipeToAnswer>
     final iconColor = (up > 0.5 || down > 0.5) ? Colors.white : palette.accept;
 
     return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Opacity(
-            opacity: 1 - down,
-            child: Text(
-              '위로 스와이프하여 전화 받기',
-              style: TextStyle(color: palette.textPrimary, fontSize: 15),
-            ),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Opacity(
+          opacity: 1 - down,
+          child: Text(
+            '위로 스와이프하여 전화 받기',
+            style: TextStyle(color: palette.textPrimary, fontSize: 15),
           ),
-          const SizedBox(height: 8),
-          AnimatedBuilder(
-            animation: _hint,
-            builder: (context, _) {
-              // 쉬고 있을 때만 위쪽 화살표가 차례로 밝아진다.
-              final idle = _drag == 0;
-              return Column(
-                children: [
-                  for (var i = 0; i < 3; i++)
-                    Icon(
-                      Icons.keyboard_arrow_up,
-                      size: 22,
-                      color: palette.textPrimary.withValues(
-                        alpha: idle
-                            ? 0.25 + 0.6 * _pulse(_hint.value, 2 - i)
-                            : 0.15,
-                      ),
+        ),
+        const SizedBox(height: 8),
+        AnimatedBuilder(
+          animation: _hint,
+          builder: (context, _) {
+            // 쉬고 있을 때만 위쪽 화살표가 차례로 밝아진다.
+            final idle = _drag == 0;
+            return Column(
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Icon(
+                    Icons.keyboard_arrow_up,
+                    size: 22,
+                    color: palette.textPrimary.withValues(
+                      alpha: idle
+                          ? 0.25 + 0.6 * _pulse(_hint.value, 2 - i)
+                          : 0.15,
                     ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 6),
+        AnimatedBuilder(
+          animation: _hint,
+          builder: (context, child) {
+            final bounce = _drag == 0 ? -10 * _bounce(_hint.value) : 0.0;
+            return Transform.translate(
+              offset: Offset(0, _drag + bounce),
+              child: child,
+            );
+          },
+          child: GestureDetector(
+            key: const ValueKey('swipe-to-answer-button'),
+            onVerticalDragUpdate: _onUpdate,
+            onVerticalDragEnd: _onEnd,
+            child: Container(
+              width: _size,
+              height: _size,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                boxShadow: const [
+                  BoxShadow(color: Color(0x40000000), blurRadius: 12),
                 ],
-              );
-            },
-          ),
-          const SizedBox(height: 6),
-          AnimatedBuilder(
-            animation: _hint,
-            builder: (context, child) {
-              final bounce = _drag == 0 ? -10 * _bounce(_hint.value) : 0.0;
-              return Transform.translate(
-                offset: Offset(0, _drag + bounce),
-                child: child,
-              );
-            },
-            child: GestureDetector(
-              key: const ValueKey('swipe-to-answer-button'),
-              onVerticalDragUpdate: _onUpdate,
-              onVerticalDragEnd: _onEnd,
-              child: Container(
-                width: _size,
-                height: _size,
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x40000000), blurRadius: 12),
-                  ],
-                ),
-                child: Transform.rotate(
-                  angle: down * 2.36,
-                  child: Icon(Icons.call, color: iconColor, size: 34),
-                ),
+              ),
+              child: Transform.rotate(
+                angle: down * 2.36,
+                child: Icon(Icons.call, color: iconColor, size: 34),
               ),
             ),
           ),
-          const SizedBox(height: 24),
-          Opacity(
-            opacity: 1 - up,
-            child: Text(
-              '아래로 스와이프하여 거절',
-              style: TextStyle(color: palette.textSecondary, fontSize: 14),
-            ),
+        ),
+        const SizedBox(height: 24),
+        Opacity(
+          opacity: 1 - up,
+          child: Text(
+            '아래로 스와이프하여 거절',
+            style: TextStyle(color: palette.textSecondary, fontSize: 14),
           ),
-        ],
+        ),
+      ],
     );
   }
 

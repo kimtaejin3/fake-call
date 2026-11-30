@@ -93,15 +93,15 @@ void main() {
       expect(find.text('응답'), findsOneWidget);
     });
 
-    testWidgets('Android: 수신 전화 라벨 + 번호 + 거절/응답', (tester) async {
+    testWidgets('Android(갤럭시형): 이름 + 번호 + 받기/거절 원', (tester) async {
       await goToIncoming(tester, TargetPlatform.android);
 
       expect(find.text('엄마'), findsOneWidget);
-      expect(find.text('수신 전화'), findsOneWidget);
-      // Android 통화 UI 는 이름 아래에 번호를 보여준다.
+      expect(find.text('휴대전화'), findsOneWidget);
+      // 갤럭시 통화 UI 는 이름 아래에 번호를 보여준다.
       expect(find.textContaining('010-'), findsOneWidget);
-      expect(find.text('거절'), findsOneWidget);
-      expect(find.text('응답'), findsOneWidget);
+      expect(find.byIcon(Icons.call), findsOneWidget);
+      expect(find.byIcon(Icons.call_end), findsOneWidget);
       // iOS 전용 보조 액션은 없어야 한다.
       expect(find.text('음성 사서함'), findsNothing);
     });
@@ -121,14 +121,7 @@ void main() {
       expect(find.text('엄마'), findsOneWidget);
       expect(find.textContaining('00:0'), findsOneWidget);
 
-      for (final label in [
-        '스피커',
-        '소리 끔',
-        '키패드',
-        '통화 추가',
-        '종료',
-        '더 보기',
-      ]) {
+      for (final label in ['스피커', '소리 끔', '키패드', '통화 추가', '종료', '더 보기']) {
         expect(find.text(label), findsOneWidget, reason: '$label 버튼이 있어야 합니다.');
       }
       expect(find.byIcon(Icons.call_end), findsOneWidget);
@@ -137,17 +130,10 @@ void main() {
       expect(find.text('영상 통화'), findsNothing);
     });
 
-    testWidgets('Android: 보류 포함 6버튼, FaceTime 없음', (tester) async {
+    testWidgets('Android(갤럭시형): 녹음·영상·블루투스·스피커·음소거·키패드', (tester) async {
       await goToActiveCall(tester, TargetPlatform.android);
 
-      for (final label in [
-        '음소거',
-        '키패드',
-        '스피커',
-        '통화 추가',
-        '보류',
-        '영상 통화',
-      ]) {
+      for (final label in ['통화 녹음', '영상 통화', '블루투스', '스피커', '음소거', '키패드']) {
         expect(find.text(label), findsOneWidget, reason: '$label 버튼이 있어야 합니다.');
       }
       expect(find.text('FaceTime'), findsNothing);

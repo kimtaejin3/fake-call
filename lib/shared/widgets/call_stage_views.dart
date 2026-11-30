@@ -5,6 +5,7 @@ import '../../core/theme/call_theme.dart';
 import 'call_buttons.dart';
 import 'caller_avatar.dart';
 import 'dial_pad.dart';
+import 'galaxy_call_views.dart';
 import 'ios_call_header.dart';
 import 'swipe_answer.dart';
 
@@ -38,23 +39,85 @@ class IncomingCallView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CallPalette.forStyle(style);
-    return style == CallStyle.ios
-        ? _IosRinging(
+    switch (style) {
+      case CallStyle.ios:
+        return _IosPosterLayer(
+          config: config,
+          name: name,
+          child: _IosRinging(
             config: config,
             palette: palette,
             name: name,
             number: config.numberOr(number),
             onAccept: onAccept,
             onReject: onReject,
-          )
-        : _AndroidRinging(
-            config: config,
-            palette: palette,
-            name: name,
-            number: config.numberOr(number),
-            onAccept: onAccept,
-            onReject: onReject,
-          );
+          ),
+        );
+      case CallStyle.galaxy:
+        return GalaxyIncomingView(
+          config: config,
+          name: name,
+          number: config.numberOr(number),
+          onAccept: onAccept,
+          onReject: onReject,
+        );
+      case CallStyle.android:
+        break;
+    }
+    return _AndroidRinging(
+      config: config,
+      palette: palette,
+      name: name,
+      number: config.numberOr(number),
+      onAccept: onAccept,
+      onReject: onReject,
+    );
+  }
+}
+
+/// 아이폰 연락처 포스터 흉내 — 사진 대신 이름 첫 글자를 화면 가운데 아주
+/// 크게 깐다. 포스터를 끄면 그냥 [child].
+class _IosPosterLayer extends StatelessWidget {
+  const _IosPosterLayer({
+    required this.config,
+    required this.name,
+    required this.child,
+    this.hidden = false,
+  });
+
+  final CallScreenConfig config;
+  final String name;
+  final Widget child;
+
+  /// 키패드처럼 화면을 덮는 게 올라올 때 잠시 숨긴다.
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!config.iosPoster || hidden) return child;
+    final trimmed = name.trim();
+    final initial = trimmed.isEmpty
+        ? ''
+        : String.fromCharCode(trimmed.runes.first);
+    return Stack(
+      children: [
+        Align(
+          alignment: const Alignment(0, -0.22),
+          child: IgnorePointer(
+            child: Text(
+              initial,
+              style: const TextStyle(
+                color: Color(0xEBFFFFFF),
+                fontSize: 230,
+                fontWeight: FontWeight.w600,
+                height: 1,
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
   }
 }
 
@@ -207,13 +270,54 @@ class _IosTop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const style = CallStyle.ios;
-    final showAvatar = config.showAvatarFor(style);
     final showNumber = config.showNumberFor(style) && number.isNotEmpty;
+    if (config.iosPoster) {
+      // 포스터는 이름이 주인공이다. 캡션은 작게 위에, 이름은 아주 크게.
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
+        child: Column(
+          children: [
+            Text(
+              caption,
+              style: TextStyle(
+                color: palette.textSecondary,
+                fontSize: 17,
+                fontWeight: FontWeight.w500,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              name,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: palette.textPrimary,
+                fontSize: 50,
+                fontWeight: FontWeight.w700,
+                height: 1.1,
+              ),
+            ),
+            if (showNumber)
+              Text(
+                number,
+                style: TextStyle(color: palette.textSecondary, fontSize: 17),
+              ),
+          ],
+        ),
+      );
+    }
+    final showAvatar = config.showAvatarFor(style);
     return Column(
       children: [
         SizedBox(height: showAvatar ? 36 : 60),
         if (showAvatar) ...[
-          CallerAvatar(name: name, size: 88, variant: CallerAvatarVariant.call),
+          CallerAvatar(
+            name: name,
+            size: config.largeAvatar ? 128 : 88,
+            variant: CallerAvatarVariant.call,
+          ),
           const SizedBox(height: 16),
         ],
         IosCallHeader(caption: caption, name: name, palette: palette),
@@ -319,7 +423,7 @@ class _AndroidRinging extends StatelessWidget {
         if (config.showAvatarFor(style)) ...[
           CallerAvatar(
             name: name,
-            size: 112,
+            size: config.largeAvatar ? 150 : 112,
             variant: CallerAvatarVariant.call,
           ),
           const SizedBox(height: 24),
@@ -438,7 +542,32 @@ class ActiveCallView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CallPalette.forStyle(style);
-    return style == CallStyle.ios ? _buildIos(palette) : _buildAndroid(palette);
+    switch (style) {
+      case CallStyle.ios:
+        return _IosPosterLayer(
+          config: config,
+          name: name,
+          hidden: showKeypad,
+          child: _buildIos(palette),
+        );
+      case CallStyle.android:
+        return _buildAndroid(palette);
+      case CallStyle.galaxy:
+        return GalaxyActiveView(
+          config: config,
+          name: name,
+          number: config.numberOr(number),
+          duration: duration,
+          micMuted: micMuted,
+          speakerOn: speakerOn,
+          showKeypad: showKeypad,
+          onToggleMic: onToggleMic,
+          onToggleSpeaker: onToggleSpeaker,
+          onShowKeypad: onShowKeypad,
+          onHideKeypad: onHideKeypad,
+          onEnd: onEnd,
+        );
+    }
   }
 
   /// iOS — 위쪽에 통화시간과 이름, 아래에 종료 버튼이 섞인 3x2 그리드.
@@ -484,7 +613,7 @@ class ActiveCallView extends StatelessWidget {
         if (!showKeypad && config.showAvatarFor(style)) ...[
           CallerAvatar(
             name: name,
-            size: 100,
+            size: config.largeAvatar ? 140 : 100,
             variant: CallerAvatarVariant.call,
           ),
           const SizedBox(height: 20),

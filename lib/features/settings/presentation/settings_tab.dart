@@ -105,8 +105,8 @@ class SettingsTab extends ConsumerWidget {
                 icon: ringtoneMode.playsSound
                     ? Icons.music_note_outlined
                     : ringtoneMode.vibrates
-                        ? Icons.vibration
-                        : Icons.notifications_off_outlined,
+                    ? Icons.vibration
+                    : Icons.notifications_off_outlined,
                 title: '벨소리',
                 trailingLabel: ringtoneMode.label,
                 onTap: () => _showRingtoneSheet(context, ref),
@@ -197,10 +197,7 @@ class _SettingsTile extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
                   Icon(icon, color: AppColors.textSecondary, size: 22),

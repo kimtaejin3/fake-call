@@ -40,6 +40,11 @@ void main() {
         showSecondaryActions: false,
         customColors: [Color(0xFF112233), Color(0xFF445566)],
         answerMode: AnswerMode.swipe,
+        gradientDirection: GradientDirection.horizontal,
+        animatedBackground: true,
+        backgroundImagePath: '/tmp/bg.jpg',
+        largeAvatar: true,
+        iosPoster: true,
       );
       final restored = CallScreenConfig.fromJson(
         jsonDecode(jsonEncode(config.toJson())),
@@ -95,7 +100,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  testWidgets('아이폰 기기에서도 안드로이드형을 고르면 안드로이드형으로', (tester) async {
+  testWidgets('아이폰 기기에서도 픽셀형을 고르면 픽셀형으로', (tester) async {
     await goToIncoming(
       tester,
       TargetPlatform.iOS,
@@ -125,7 +130,7 @@ void main() {
     expect(find.text('응답'), findsOneWidget);
   });
 
-  testWidgets('번호를 끄면 안드로이드형에서도 번호가 없다', (tester) async {
+  testWidgets('번호를 끄면 갤럭시형에서도 번호가 없다', (tester) async {
     await goToIncoming(
       tester,
       TargetPlatform.android,
@@ -173,11 +178,14 @@ void main() {
       expect(find.text('종료'), findsOneWidget);
     });
 
-    testWidgets('안드로이드형: 위로 밀면 받고', (tester) async {
+    testWidgets('픽셀형: 위로 밀면 받고', (tester) async {
       await goToIncoming(
         tester,
         TargetPlatform.android,
-        const CallScreenConfig(answerMode: AnswerMode.swipe),
+        const CallScreenConfig(
+          styleMode: CallStyleMode.android,
+          answerMode: AnswerMode.swipe,
+        ),
       );
 
       expect(find.text('위로 스와이프하여 전화 받기'), findsOneWidget);
@@ -190,11 +198,14 @@ void main() {
       expect(find.text('음소거'), findsOneWidget);
     });
 
-    testWidgets('안드로이드형: 아래로 밀면 거절하고 홈으로', (tester) async {
+    testWidgets('픽셀형: 아래로 밀면 거절하고 홈으로', (tester) async {
       await goToIncoming(
         tester,
         TargetPlatform.android,
-        const CallScreenConfig(answerMode: AnswerMode.swipe),
+        const CallScreenConfig(
+          styleMode: CallStyleMode.android,
+          answerMode: AnswerMode.swipe,
+        ),
       );
 
       await tester.drag(
@@ -206,5 +217,90 @@ void main() {
       expect(find.text('위로 스와이프하여 전화 받기'), findsNothing);
       expect(find.text('음소거'), findsNothing);
     });
+  });
+
+  group('갤럭시형', () {
+    testWidgets('안드로이드 기기의 기본은 갤럭시형', (tester) async {
+      await goToIncoming(
+        tester,
+        TargetPlatform.android,
+        CallScreenConfig.defaults,
+      );
+
+      expect(find.byKey(const ValueKey('galaxy-accept')), findsOneWidget);
+      expect(find.text('휴대전화'), findsOneWidget);
+      expect(find.textContaining('010-'), findsOneWidget);
+      expect(find.text('거절 메시지 보내기'), findsOneWidget);
+    });
+
+    testWidgets('밀어서 받기: 조금 끌면 그대로, 충분히 끌면 받는다', (tester) async {
+      await goToIncoming(
+        tester,
+        TargetPlatform.android,
+        const CallScreenConfig(
+          styleMode: CallStyleMode.galaxy,
+          answerMode: AnswerMode.swipe,
+        ),
+      );
+      final accept = find.byKey(const ValueKey('galaxy-accept'));
+
+      // 누르기만 해서는 안 받는다.
+      await tester.tap(accept);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(accept, findsOneWidget);
+
+      await tester.drag(accept, const Offset(40, -20));
+      // 놓으면 제자리로 돌아온다.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(accept, findsOneWidget);
+
+      final gesture = await tester.startGesture(tester.getCenter(accept));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(6, -16));
+
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('통화 녹음'), findsOneWidget);
+      expect(find.text('블루투스'), findsOneWidget);
+    });
+
+    testWidgets('눌러서 받기: 빨강을 누르면 거절', (tester) async {
+      await goToIncoming(
+        tester,
+        TargetPlatform.android,
+        const CallScreenConfig(styleMode: CallStyleMode.galaxy),
+      );
+      await tester.tap(find.byKey(const ValueKey('galaxy-decline')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const ValueKey('galaxy-decline')), findsNothing);
+      expect(find.text('통화 녹음'), findsNothing);
+    });
+  });
+
+  testWidgets('아이폰 포스터: 이름 첫 글자가 화면 가득', (tester) async {
+    await goToIncoming(
+      tester,
+      TargetPlatform.iOS,
+      const CallScreenConfig(iosPoster: true),
+    );
+    // 이름(엄마)과 별개로 첫 글자(엄)가 크게 깔린다.
+    expect(find.text('엄'), findsOneWidget);
+    expect(find.text('엄마'), findsOneWidget);
+  });
+
+  testWidgets('움직이는 배경을 켜도 화면이 그려진다', (tester) async {
+    await goToIncoming(
+      tester,
+      TargetPlatform.iOS,
+      const CallScreenConfig(animatedBackground: true),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('응답'), findsOneWidget);
   });
 }

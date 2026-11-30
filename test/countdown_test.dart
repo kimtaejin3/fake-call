@@ -12,7 +12,10 @@ void main() {
   final now = DateTime(2026, 9, 3, 12, 0, 0);
 
   test('남은 시간은 마감시각과의 차이로 계산된다', () {
-    expect(remainingSecondsUntil(now.add(const Duration(seconds: 30)), now), 30);
+    expect(
+      remainingSecondsUntil(now.add(const Duration(seconds: 30)), now),
+      30,
+    );
     expect(remainingSecondsUntil(now.add(const Duration(seconds: 1)), now), 1);
   });
 
@@ -26,7 +29,10 @@ void main() {
   test('이미 지난 마감시각은 0 이다 — 음수로 내려가지 않는다', () {
     final ringAt = now.add(const Duration(seconds: 10));
     // 자는 동안 마감시각을 한참 넘겼다.
-    expect(remainingSecondsUntil(ringAt, now.add(const Duration(minutes: 5))), 0);
+    expect(
+      remainingSecondsUntil(ringAt, now.add(const Duration(minutes: 5))),
+      0,
+    );
     expect(remainingSecondsUntil(ringAt, ringAt), 0);
   });
 
