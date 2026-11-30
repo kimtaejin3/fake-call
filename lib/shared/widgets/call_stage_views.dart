@@ -536,13 +536,12 @@ class ActiveCallView extends StatelessWidget {
   }
 }
 
-/// iOS 통화 중 3x2 그리드 — 스피커/영상 통화/소리 끔, 더 보기/종료/키패드.
+/// iOS 통화 중 3x2 그리드 — 스피커/소리 끔/키패드, 통화 추가/종료/더 보기.
 ///
-/// 스피커·소리 끔·키패드만 실제로 동작한다. 영상 통화는 상대가 영상 통화를
-/// 못 쓸 때처럼 흐리게 그리고, 더 보기는 눌리는 느낌만 남긴다.
-///
-/// 라벨을 "FaceTime" 으로 두지 않는 이유: Apple 상표를 앱 화면에 쓰면 App
-/// Store 심사(가이드라인 5.2.5)에서 Apple 제품으로 오인시킨다고 걸릴 수 있다.
+/// 스피커·소리 끔·키패드만 실제로 동작하고, 통화 추가·더 보기는 눌리는
+/// 느낌만 남긴다. 영상 통화(FaceTime) 버튼은 두지 않는다 — Apple 상표라
+/// App Store 심사(가이드라인 5.2.5)에서 문제 될 수 있고, 가짜 통화에서는
+/// 눌러도 아무 일이 없어 오히려 어색하다.
 class _IosControlGrid extends StatelessWidget {
   const _IosControlGrid({
     required this.palette,
@@ -581,14 +580,6 @@ class _IosControlGrid extends StatelessWidget {
               onTap: onToggleSpeaker,
             ),
             CallControlButton(
-              icon: Icons.videocam,
-              label: '영상 통화',
-              palette: palette,
-              dimmed: true,
-              labelFontSize: _labelSize,
-              onTap: () {},
-            ),
-            CallControlButton(
               icon: Icons.mic_off,
               label: '소리 끔',
               palette: palette,
@@ -596,12 +587,19 @@ class _IosControlGrid extends StatelessWidget {
               labelFontSize: _labelSize,
               onTap: onToggleMic,
             ),
+            CallControlButton(
+              icon: Icons.dialpad,
+              label: '키패드',
+              palette: palette,
+              labelFontSize: _labelSize,
+              onTap: onShowKeypad,
+            ),
           ]),
           const SizedBox(height: 18),
           _row([
             CallControlButton(
-              icon: Icons.more_horiz,
-              label: '더 보기',
+              icon: Icons.person_add_alt_1,
+              label: '통화 추가',
               palette: palette,
               labelFontSize: _labelSize,
               onTap: () {},
@@ -617,11 +615,11 @@ class _IosControlGrid extends StatelessWidget {
               onTap: onEnd ?? () {},
             ),
             CallControlButton(
-              icon: Icons.dialpad,
-              label: '키패드',
+              icon: Icons.more_horiz,
+              label: '더 보기',
               palette: palette,
               labelFontSize: _labelSize,
-              onTap: onShowKeypad,
+              onTap: () {},
             ),
           ]),
         ],

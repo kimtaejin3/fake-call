@@ -181,6 +181,24 @@ enum CallBackground {
       );
 }
 
+/// 배경 그라데이션이 흐르는 방향.
+enum GradientDirection {
+  /// 기본값. 왼쪽 위 → 오른쪽 아래.
+  diagonal('↘ 대각선', Alignment.topLeft, Alignment.bottomRight),
+  vertical('↓ 위아래', Alignment.topCenter, Alignment.bottomCenter),
+  diagonalReverse('↙ 반대 대각선', Alignment.topRight, Alignment.bottomLeft),
+  horizontal('→ 좌우', Alignment.centerLeft, Alignment.centerRight);
+
+  const GradientDirection(this.label, this.begin, this.end);
+
+  final String label;
+  final Alignment begin;
+  final Alignment end;
+
+  LinearGradient gradientOf(List<Color> colors) =>
+      LinearGradient(begin: begin, end: end, colors: colors);
+}
+
 /// 통화 화면 전체를 덮는 배경.
 ///
 /// 대각선 그라데이션 위에 아래로 갈수록 살짝 어두워지는 막을 한 겹 더 얹는다.
@@ -189,8 +207,12 @@ class CallBackgroundView extends StatelessWidget {
   const CallBackgroundView({
     super.key,
     required this.colors,
+    this.direction = GradientDirection.diagonal,
     required this.child,
   });
+
+  /// 그라데이션 방향.
+  final GradientDirection direction;
 
   /// 대각선 그라데이션 색(왼쪽 위 → 오른쪽 아래). 프리셋이면
   /// [CallBackground.colors], 직접 만든 배경이면 사용자가 고른 색.
@@ -201,11 +223,7 @@ class CallBackgroundView extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: colors,
-        ),
+        gradient: direction.gradientOf(colors),
       ),
       child: DecoratedBox(
         decoration: const BoxDecoration(

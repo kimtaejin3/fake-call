@@ -123,17 +123,18 @@ void main() {
 
       for (final label in [
         '스피커',
-        '영상 통화',
         '소리 끔',
-        '더 보기',
-        '종료',
         '키패드',
+        '통화 추가',
+        '종료',
+        '더 보기',
       ]) {
         expect(find.text(label), findsOneWidget, reason: '$label 버튼이 있어야 합니다.');
       }
       expect(find.byIcon(Icons.call_end), findsOneWidget);
-      // Apple 상표는 화면에 쓰지 않는다 (App Store 가이드라인 5.2.5).
+      // 영상 통화(FaceTime) 버튼은 두지 않는다 (App Store 가이드라인 5.2.5).
       expect(find.text('FaceTime'), findsNothing);
+      expect(find.text('영상 통화'), findsNothing);
     });
 
     testWidgets('Android: 보류 포함 6버튼, FaceTime 없음', (tester) async {

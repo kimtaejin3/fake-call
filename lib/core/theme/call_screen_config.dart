@@ -80,6 +80,7 @@ class CallScreenConfig {
     this.showSecondaryActions = true,
     this.customColors,
     this.answerMode = AnswerMode.buttons,
+    this.gradientDirection = GradientDirection.diagonal,
   });
 
   final CallStyleMode styleMode;
@@ -100,11 +101,18 @@ class CallScreenConfig {
   /// 수신 화면의 "메시지 보내기"·"음성 사서함" 같은 보조 버튼.
   final bool showSecondaryActions;
 
-  /// 직접 고른 배경 그라데이션(위 → 아래). null 이면 프리셋 배경.
+  /// 직접 만든 배경 그라데이션 색(2~4개, 흐르는 순서대로). null 이면 프리셋.
   final List<Color>? customColors;
 
   /// 수신 화면에서 받는 방식.
   final AnswerMode answerMode;
+
+  /// 배경 그라데이션 방향. 프리셋에도 적용된다.
+  final GradientDirection gradientDirection;
+
+  /// 직접 만든 그라데이션에 쓸 수 있는 색 개수.
+  static const minGradientColors = 2;
+  static const maxGradientColors = 4;
 
   static const defaults = CallScreenConfig();
 
@@ -138,6 +146,7 @@ class CallScreenConfig {
     bool? showSecondaryActions,
     List<Color>? Function()? customColors,
     AnswerMode? answerMode,
+    GradientDirection? gradientDirection,
   }) {
     return CallScreenConfig(
       styleMode: styleMode ?? this.styleMode,
@@ -149,6 +158,7 @@ class CallScreenConfig {
       showSecondaryActions: showSecondaryActions ?? this.showSecondaryActions,
       customColors: customColors != null ? customColors() : this.customColors,
       answerMode: answerMode ?? this.answerMode,
+      gradientDirection: gradientDirection ?? this.gradientDirection,
     );
   }
 
@@ -162,6 +172,7 @@ class CallScreenConfig {
         'showSecondaryActions': showSecondaryActions,
         'customColors': customColors?.map((c) => c.toARGB32()).toList(),
         'answerMode': answerMode.name,
+        'gradientDirection': gradientDirection.name,
       };
 
   /// 저장된 값이 옛 버전 것이거나 손상됐어도 죽지 않는다 — 못 읽는 항목은
@@ -183,6 +194,11 @@ class CallScreenConfig {
       (m) => m.name == answerName,
       orElse: () => AnswerMode.buttons,
     );
+    final directionName = read<String>('gradientDirection');
+    final direction = GradientDirection.values.firstWhere(
+      (d) => d.name == directionName,
+      orElse: () => GradientDirection.diagonal,
+    );
     final rawColors = read<List>('customColors');
     final colors = rawColors?.whereType<int>().map(Color.new).toList();
 
@@ -194,8 +210,13 @@ class CallScreenConfig {
       number: read<String>('number') ?? '',
       showAvatar: read<bool>('showAvatar'),
       showSecondaryActions: read<bool>('showSecondaryActions') ?? true,
-      customColors: (colors != null && colors.length >= 2) ? colors : null,
+      customColors: (colors != null &&
+              colors.length >= minGradientColors &&
+              colors.length <= maxGradientColors)
+          ? colors
+          : null,
       answerMode: answer,
+      gradientDirection: direction,
     );
   }
 
@@ -210,6 +231,7 @@ class CallScreenConfig {
       other.showAvatar == showAvatar &&
       other.showSecondaryActions == showSecondaryActions &&
       other.answerMode == answerMode &&
+      other.gradientDirection == gradientDirection &&
       _sameColors(other.customColors, customColors);
 
   @override
@@ -222,6 +244,7 @@ class CallScreenConfig {
         showAvatar,
         showSecondaryActions,
         answerMode,
+        gradientDirection,
         customColors == null ? null : Object.hashAll(customColors!),
       );
 

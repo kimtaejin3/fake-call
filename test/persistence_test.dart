@@ -145,6 +145,44 @@ void main() {
     expect(saved['showSecondaryActions'], false);
   });
 
+  testWidgets('그라데이션을 직접 만들면 색과 방향이 저장된다', (tester) async {
+    final prefs = await pumpAppWith(tester, {});
+
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await settle(tester);
+    await tester.tap(find.text('통화 화면 꾸미기'));
+    await settle(tester);
+
+    await scrollEditorTo(tester, '↓ 위아래');
+    await tester.tap(find.text('↓ 위아래'));
+    await settle(tester);
+
+    // 프리셋(4색)에서 출발해 하나를 빼면 직접 만든 3색이 된다.
+    await scrollEditorTo(tester, '밝기');
+    await tester.tap(find.byKey(const ValueKey('gradient-remove')));
+    await settle(tester);
+
+    var saved = jsonDecode(prefs.getString(PrefKeys.callScreen)!) as Map;
+    expect(saved['gradientDirection'], 'vertical');
+    expect((saved['customColors'] as List).length, 3);
+
+    // 색 추가는 4개까지.
+    await tester.tap(find.byKey(const ValueKey('gradient-add')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('gradient-add')));
+    await settle(tester);
+    saved = jsonDecode(prefs.getString(PrefKeys.callScreen)!) as Map;
+    expect((saved['customColors'] as List).length, 4);
+
+    // 밝기 슬라이더 맨 왼쪽을 누르면 고른 색이 검정이 된다.
+    final slider = find.bySemanticsLabel('밝기');
+    final rect = tester.getRect(slider);
+    await tester.tapAt(Offset(rect.left + 2, rect.center.dy));
+    await settle(tester);
+    saved = jsonDecode(prefs.getString(PrefKeys.callScreen)!) as Map;
+    expect((saved['customColors'] as List), contains(0xFF000000));
+  });
+
   testWidgets('통화 화면 설정이 망가져 있어도 기본값으로 버틴다', (tester) async {
     await pumpAppWith(tester, {PrefKeys.callScreen: '{not json'});
 

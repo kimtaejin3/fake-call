@@ -6,6 +6,7 @@ import '../../../core/theme/call_screen_config.dart';
 import '../../../core/theme/call_theme.dart';
 import '../../../shared/models/caller.dart';
 import '../../../shared/widgets/call_stage_views.dart';
+import 'gradient_editor.dart';
 import '../application/settings_provider.dart';
 
 /// 미리보기에 쓸 발신자. 실제 전화에 쓰는 이름과 상관없이 늘 같은 모습이라
@@ -356,6 +357,7 @@ class _PhoneScreen extends ConsumerWidget {
 
     return CallBackgroundView(
       colors: colors,
+      direction: config.gradientDirection,
       // 상태바·홈 인디케이터 자리.
       child: Padding(
         padding: const EdgeInsets.only(top: 54, bottom: 34),
@@ -462,7 +464,7 @@ class _RadioRow extends StatelessWidget {
   }
 }
 
-/// 프리셋 견본 + 직접 만들기(위 색 / 아래 색).
+/// 프리셋 견본 + 방향 + 직접 만들기(그라데이션 편집기).
 class _BackgroundSection extends ConsumerWidget {
   const _BackgroundSection({required this.config});
 
@@ -473,15 +475,7 @@ class _BackgroundSection extends ConsumerWidget {
     final preset = ref.watch(callBackgroundProvider);
     final custom = config.customColors;
     final notifier = ref.read(callScreenConfigProvider.notifier);
-
-    void setCustom({Color? top, Color? bottom}) {
-      final current = custom ?? [preset.colors.first, preset.colors.last];
-      notifier.update(
-        (c) => c.copyWith(
-          customColors: () => [top ?? current.first, bottom ?? current.last],
-        ),
-      );
-    }
+    final direction = config.gradientDirection;
 
     return _Card(
       child: Padding(
@@ -501,6 +495,7 @@ class _BackgroundSection extends ConsumerWidget {
                 for (final background in CallBackground.values)
                   _Swatch(
                     colors: background.colors,
+                    direction: direction,
                     label: background.label,
                     selected: custom == null && background == preset,
                     onTap: () {
@@ -513,6 +508,7 @@ class _BackgroundSection extends ConsumerWidget {
                 if (custom != null)
                   _Swatch(
                     colors: custom,
+                    direction: direction,
                     label: '직접',
                     selected: true,
                     onTap: () {},
@@ -520,25 +516,36 @@ class _BackgroundSection extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
+            const _SubTitle('방향'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final d in GradientDirection.values)
+                  ChoiceChip(
+                    label: Text(d.label),
+                    selected: d == direction,
+                    onSelected: (_) => notifier
+                        .update((c) => c.copyWith(gradientDirection: d)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const _SubTitle('직접 만들기'),
+            const SizedBox(height: 4),
             const Text(
-              '직접 만들기',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
+              '색을 눌러 고르고, 아래에서 색상·채도·밝기를 조절해요.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
             ),
-            const SizedBox(height: 8),
-            _ColorRow(
-              label: '위',
-              selected: custom?.first,
-              onPick: (color) => setCustom(top: color),
-            ),
-            const SizedBox(height: 8),
-            _ColorRow(
-              label: '아래',
-              selected: custom?.last,
-              onPick: (color) => setCustom(bottom: color),
+            const SizedBox(height: 10),
+            GradientEditor(
+              // 직접 만든 게 없으면 지금 고른 프리셋에서 출발한다 — 빈 칸에서
+              // 시작하는 것보다 조금만 바꾸고 싶은 경우가 많다.
+              colors: custom ?? preset.colors,
+              direction: direction,
+              onChanged: (colors) =>
+                  notifier.update((c) => c.copyWith(customColors: () => colors)),
             ),
           ],
         ),
@@ -547,15 +554,35 @@ class _BackgroundSection extends ConsumerWidget {
   }
 }
 
+class _SubTitle extends StatelessWidget {
+  const _SubTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+}
+
 class _Swatch extends StatelessWidget {
   const _Swatch({
     required this.colors,
+    required this.direction,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
   final List<Color> colors;
+  final GradientDirection direction;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -571,11 +598,7 @@ class _Swatch extends StatelessWidget {
             width: 44,
             height: 78,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: colors,
-              ),
+              gradient: direction.gradientOf(colors),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: selected ? AppColors.accent : AppColors.surfaceBorder,
@@ -597,67 +620,6 @@ class _Swatch extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// 한 줄로 가로 스크롤되는 색 점들.
-class _ColorRow extends StatelessWidget {
-  const _ColorRow({
-    required this.label,
-    required this.selected,
-    required this.onPick,
-  });
-
-  final String label;
-  final Color? selected;
-  final ValueChanged<Color> onPick;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 32,
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13,
-            ),
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final color in kCustomBackgroundColors)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: GestureDetector(
-                      onTap: () => onPick(color),
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: color == selected
-                                ? AppColors.accent
-                                : Colors.white,
-                            width: color == selected ? 3 : 1,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

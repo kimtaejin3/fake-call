@@ -135,6 +135,7 @@ class _ActiveCallScreenState extends ConsumerState<ActiveCallScreen> {
         backgroundColor: colors.last,
         body: CallBackgroundView(
           colors: colors,
+          direction: config.gradientDirection,
           child: SafeArea(
             child: ActiveCallView(
               style: style,

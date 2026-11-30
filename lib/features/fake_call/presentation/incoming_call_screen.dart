@@ -186,6 +186,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
         backgroundColor: colors.last,
         body: CallBackgroundView(
           colors: colors,
+          direction: config.gradientDirection,
           child: SafeArea(
             child: IncomingCallView(
               style: style,
