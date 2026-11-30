@@ -18,7 +18,10 @@ class ShellScreen extends StatefulWidget {
 class _ShellScreenState extends State<ShellScreen> {
   int _index = 0;
 
-  static const _tabs = [HomeTab(), SettingsTab()];
+  static const _tabs = [
+    HomeTab(),
+    SettingsTab(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +65,10 @@ class _ShellScreenState extends State<ShellScreen> {
                 Icons.settings_outlined,
                 color: AppColors.textSecondary,
               ),
-              selectedIcon: const Icon(Icons.settings, color: AppColors.accent),
+              selectedIcon: const Icon(
+                Icons.settings,
+                color: AppColors.accent,
+              ),
               label: '설정',
             ),
           ],

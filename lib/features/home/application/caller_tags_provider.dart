@@ -13,9 +13,9 @@ const kDefaultCallerTags = ['엄마', '아빠'];
 class CallerTagsNotifier extends Notifier<List<String>> {
   @override
   List<String> build() {
-    final saved = ref
-        .watch(sharedPreferencesProvider)
-        ?.getStringList(PrefKeys.callerTags);
+    final saved = ref.watch(sharedPreferencesProvider)?.getStringList(
+          PrefKeys.callerTags,
+        );
     return saved ?? kDefaultCallerTags;
   }
 
@@ -30,13 +30,15 @@ class CallerTagsNotifier extends Notifier<List<String>> {
 
   void _save(List<String> tags) {
     state = tags;
-    ref
-        .read(sharedPreferencesProvider)
-        ?.setStringList(PrefKeys.callerTags, tags);
+    ref.read(sharedPreferencesProvider)?.setStringList(
+          PrefKeys.callerTags,
+          tags,
+        );
   }
 }
 
 /// 홈에서 한 번에 채워 넣을 수 있는 이름 목록. 기기에 저장된다.
-final callerTagsProvider = NotifierProvider<CallerTagsNotifier, List<String>>(
+final callerTagsProvider =
+    NotifierProvider<CallerTagsNotifier, List<String>>(
   CallerTagsNotifier.new,
 );

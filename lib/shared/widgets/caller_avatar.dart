@@ -39,9 +39,8 @@ class CallerAvatar extends StatelessWidget {
     // `[0]` 대신 `runes` 를 쓰는 이유: 서로게이트 페어 코드포인트가 반으로
     // 잘리지 않게 하기 위해서다. 새 패키지 없이 확보할 수 있는 수준의
     // 자소 안전성.
-    final initial = trimmed.isNotEmpty
-        ? String.fromCharCode(trimmed.runes.first)
-        : '?';
+    final initial =
+        trimmed.isNotEmpty ? String.fromCharCode(trimmed.runes.first) : '?';
     final isCall = variant == CallerAvatarVariant.call;
 
     return Container(
@@ -51,7 +50,9 @@ class CallerAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: isCall ? const Color(0xFF636366) : null,
-        border: isCall ? null : Border.all(color: AppColors.surfaceBorder),
+        border: isCall
+            ? null
+            : Border.all(color: AppColors.surfaceBorder),
         gradient: isCall
             ? null
             : RadialGradient(

@@ -34,6 +34,5 @@ class CallSetupNotifier extends Notifier<CallSetup> {
   void reset() => state = const CallSetup();
 }
 
-final callSetupProvider = NotifierProvider<CallSetupNotifier, CallSetup>(
-  CallSetupNotifier.new,
-);
+final callSetupProvider =
+    NotifierProvider<CallSetupNotifier, CallSetup>(CallSetupNotifier.new);

@@ -135,9 +135,8 @@ class UserSpeechDetector {
     if (!_started) return;
     try {
       final amplitude = await _recorder.getAmplitude();
-      final threshold = _aiSpeaking
-          ? _speechThresholdDbWhileAiSpeaking
-          : _speechThresholdDb;
+      final threshold =
+          _aiSpeaking ? _speechThresholdDbWhileAiSpeaking : _speechThresholdDb;
       final loud = amplitude.current > threshold;
 
       if (loud) {
