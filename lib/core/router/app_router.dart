@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'routes.dart';
 import '../../features/shell/presentation/shell_screen.dart';
 import '../../features/fake_call/presentation/incoming_call_screen.dart';
+import '../../features/settings/presentation/call_screen_editor.dart';
 import '../../features/voice_call/presentation/active_call_screen.dart';
 
 /// Builds a fresh router.
@@ -27,6 +28,10 @@ GoRouter createAppRouter() => GoRouter(
     GoRoute(
       path: Routes.activeCall,
       builder: (context, state) => const ActiveCallScreen(),
+    ),
+    GoRoute(
+      path: Routes.callScreenEditor,
+      builder: (context, state) => const CallScreenEditor(),
     ),
   ],
 );

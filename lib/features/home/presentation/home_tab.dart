@@ -62,7 +62,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
       }
       if (setup.delay == null) {
         notifier.selectDelay(
-          kDelayOptions.firstWhere((d) => d.seconds == 30),
+          kDelayOptions.firstWhere((d) => d.seconds == 0),
         );
       }
     });

@@ -42,10 +42,8 @@ void main() {
 
   /// 지연을 '지금'으로 바꿔 카운트다운 없이 바로 수신되게 한다.
   Future<void> setDelayToNow(WidgetTester tester) async {
-    await tester.tap(find.text('30초 후'));
-    await settle(tester);
-    await tester.tap(find.text('지금'));
-    await settle(tester);
+    // 기본값이 이미 '지금'이다.
+    expect(find.text('지금'), findsOneWidget);
   }
 
   group('홈 — 발신자 이름', () {
@@ -139,24 +137,11 @@ void main() {
       await settle(tester);
     }
 
-    testWidgets('아직 나오지 않은 기능이라 출시 예정 배지가 붙는다', (tester) async {
+    testWidgets('아직 나오지 않은 기능이라 설정에 보이지 않는다', (tester) async {
       await goToSettings(tester);
 
-      expect(find.text('AI 음성'), findsOneWidget);
-      expect(find.text('출시 예정'), findsOneWidget);
-      // 배지가 상태 라벨을 대신하므로 '꺼짐' 을 같이 보여주지 않는다.
-      expect(find.text('꺼짐'), findsNothing);
-    });
-
-    testWidgets('눌러도 아무 일도 일어나지 않는다', (tester) async {
-      await goToSettings(tester);
-
-      await tester.tap(find.text('AI 음성'));
-      await settle(tester);
-
-      expect(find.byType(SnackBar), findsNothing);
-      // 선택 시트가 뜨지 않아야 한다.
-      expect(find.text('전화가 오면'), findsNothing);
+      expect(find.text('AI 음성'), findsNothing);
+      expect(find.text('출시 예정'), findsNothing);
     });
   });
 }

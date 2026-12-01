@@ -8,11 +8,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/services/ringtone_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/call_screen_config.dart';
 import '../../../core/theme/call_theme.dart';
-import '../../../shared/models/caller.dart';
-import '../../../shared/widgets/call_buttons.dart';
-import '../../../shared/widgets/caller_avatar.dart';
-import '../../../shared/widgets/ios_call_header.dart';
+import '../../../shared/widgets/call_stage_views.dart';
 import '../../../shared/widgets/soft_orb.dart';
 import '../../settings/application/settings_provider.dart';
 import '../application/call_setup_provider.dart';
@@ -28,8 +26,7 @@ class IncomingCallScreen extends ConsumerStatefulWidget {
   const IncomingCallScreen({super.key});
 
   @override
-  ConsumerState<IncomingCallScreen> createState() =>
-      _IncomingCallScreenState();
+  ConsumerState<IncomingCallScreen> createState() => _IncomingCallScreenState();
 }
 
 enum _Stage { waiting, ringing }
@@ -173,9 +170,9 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
     }
 
     final caller = ref.watch(callSetupProvider).caller;
-    final palette = CallPalette.of(context);
-    final style = callStyleOf(context);
-    final background = ref.watch(callBackgroundProvider);
+    final config = ref.watch(callScreenConfigProvider);
+    final style = resolveCallStyle(context, config.styleMode);
+    final colors = ref.watch(callBackgroundColorsProvider);
 
     // 어두운 통화 화면 위에서는 상태바 아이콘이 밝아야 한다.
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -185,23 +182,21 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: background.colors.last,
+        backgroundColor: colors.last,
         body: CallBackgroundView(
-          background: background,
+          colors: colors,
+          direction: config.gradientDirection,
+          animated: config.animatedBackground,
+          image: ref.watch(callBackgroundImageProvider),
           child: SafeArea(
-            child: style == CallStyle.ios
-                ? _IosRingingStage(
-                    caller: caller,
-                    palette: palette,
-                    onAccept: _accept,
-                    onReject: _reject,
-                  )
-                : _AndroidRingingStage(
-                    caller: caller,
-                    palette: palette,
-                    onAccept: _accept,
-                    onReject: _reject,
-                  ),
+            child: IncomingCallView(
+              style: style,
+              config: config,
+              name: caller?.name ?? '',
+              number: caller?.phoneNumber ?? '',
+              onAccept: _accept,
+              onReject: _reject,
+            ),
           ),
         ),
       ),
@@ -230,254 +225,19 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
           const SizedBox(height: 12),
           const Text(
             '초 후 전화가 옵니다',
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 16,
-            ),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
           ),
           const Spacer(flex: 4),
           TextButton(
             onPressed: _cancelDuringWait,
             child: const Text(
               '취소',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 16,
-              ),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
             ),
           ),
           const SizedBox(height: 32),
         ],
       ),
-    );
-  }
-}
-
-/// iOS 수신 화면 — 실제 아이폰 캡쳐 그대로: 아바타 없이 위쪽에 회선 라벨과
-/// 이름, 아래에 메시지 보내기·음성 사서함 보조 액션과 거절·응답 버튼.
-class _IosRingingStage extends StatelessWidget {
-  const _IosRingingStage({
-    required this.caller,
-    required this.palette,
-    required this.onAccept,
-    required this.onReject,
-  });
-
-  final Caller? caller;
-  final CallPalette palette;
-  final VoidCallback onAccept;
-  final VoidCallback onReject;
-
-  @override
-  Widget build(BuildContext context) {
-    final name = caller?.name ?? '';
-
-    return Column(
-      children: [
-        const SizedBox(height: 60),
-        IosCallHeader(caption: '휴대전화', name: name, palette: palette),
-        const Spacer(),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _IosSecondaryAction(
-                icon: Icons.chat_bubble,
-                label: '메시지 보내기',
-                palette: palette,
-              ),
-              _IosSecondaryAction(
-                icon: Icons.voicemail,
-                label: '음성 사서함',
-                palette: palette,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 38),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              CallActionButton(
-                icon: Icons.call_end,
-                color: palette.decline,
-                borderColor: const Color(0x80FF9A94),
-                label: '거절',
-                labelColor: palette.textPrimary,
-                labelFontSize: 17,
-                size: palette.actionButtonSize,
-                onTap: onReject,
-              ),
-              CallActionButton(
-                icon: Icons.call,
-                color: palette.accept,
-                borderColor: const Color(0x9988E08A),
-                label: '응답',
-                labelColor: palette.textPrimary,
-                labelFontSize: 17,
-                size: palette.actionButtonSize,
-                onTap: onAccept,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 38),
-      ],
-    );
-  }
-}
-
-/// iOS 수신 화면의 작은 보조 액션(메시지 보내기/음성 사서함). 실제 전화
-/// UI 에도 있는 버튼이라 연출상 필요하지만, 가짜 통화에서는 동작이 없다.
-///
-/// 라벨이 버튼보다 넓으므로 라벨 폭을 고정해, 아래 큰 버튼과 원의 중심이
-/// 세로로 맞도록 한다.
-class _IosSecondaryAction extends StatelessWidget {
-  const _IosSecondaryAction({
-    required this.icon,
-    required this.label,
-    required this.palette,
-  });
-
-  final IconData icon;
-  final String label;
-  final CallPalette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 120,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 44,
-            height: 44,
-            child: Material(
-              color: palette.controlIdle,
-              shape: CircleBorder(
-                side: BorderSide(color: palette.controlBorder, width: 1),
-              ),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () {},
-                child: Icon(icon, color: Colors.white, size: 20),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(color: palette.textPrimary, fontSize: 15),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Android(구글 다이얼러) 수신 화면 — 상단 "수신 전화" 라벨, 아바타, 이름,
-/// 번호, 하단 거절/응답.
-class _AndroidRingingStage extends StatelessWidget {
-  const _AndroidRingingStage({
-    required this.caller,
-    required this.palette,
-    required this.onAccept,
-    required this.onReject,
-  });
-
-  final Caller? caller;
-  final CallPalette palette;
-  final VoidCallback onAccept;
-  final VoidCallback onReject;
-
-  @override
-  Widget build(BuildContext context) {
-    final name = caller?.name ?? '';
-    final number = caller?.phoneNumber ?? '';
-
-    return Column(
-      children: [
-        const SizedBox(height: 28),
-        Text(
-          '수신 전화',
-          style: TextStyle(
-            color: palette.textSecondary,
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0.4,
-          ),
-        ),
-        const Spacer(flex: 2),
-        CallerAvatar(
-          name: name,
-          size: 112,
-          variant: CallerAvatarVariant.call,
-        ),
-        const SizedBox(height: 24),
-        Text(
-          name,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: palette.textPrimary,
-            fontSize: 32,
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-        if (number.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(
-            number,
-            style: TextStyle(color: palette.textSecondary, fontSize: 16),
-          ),
-        ],
-        const Spacer(flex: 4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.chat_bubble_outline,
-              color: palette.textSecondary,
-              size: 18,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '메시지 보내기',
-              style: TextStyle(color: palette.textSecondary, fontSize: 15),
-            ),
-          ],
-        ),
-        const SizedBox(height: 40),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 44),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              CallActionButton(
-                icon: Icons.call_end,
-                color: palette.decline,
-                label: '거절',
-                labelColor: palette.textSecondary,
-                size: palette.actionButtonSize,
-                onTap: onReject,
-              ),
-              CallActionButton(
-                icon: Icons.call,
-                color: palette.accept,
-                label: '응답',
-                labelColor: palette.textSecondary,
-                size: palette.actionButtonSize,
-                onTap: onAccept,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 40),
-      ],
     );
   }
 }

@@ -57,11 +57,7 @@ void main() {
     await tester.pumpWidget(appOn(platform));
     await settle(tester);
 
-    // 기본 지연(30초)이면 카운트다운을 기다려야 하므로 '지금'으로 바꾼다.
-    await tester.tap(find.text('30초 후'));
-    await settle(tester);
-    await tester.tap(find.text('지금'));
-    await settle(tester);
+    // 기본 지연은 '지금'이라 카운트다운 없이 바로 수신된다.
 
     await tester.tap(find.byIcon(Icons.call));
     await tester.pump(const Duration(milliseconds: 300));
@@ -93,15 +89,15 @@ void main() {
       expect(find.text('응답'), findsOneWidget);
     });
 
-    testWidgets('Android: 수신 전화 라벨 + 번호 + 거절/응답', (tester) async {
+    testWidgets('Android(갤럭시형): 이름 + 번호 + 받기/거절 원', (tester) async {
       await goToIncoming(tester, TargetPlatform.android);
 
       expect(find.text('엄마'), findsOneWidget);
-      expect(find.text('수신 전화'), findsOneWidget);
-      // Android 통화 UI 는 이름 아래에 번호를 보여준다.
+      expect(find.text('수신전화'), findsOneWidget);
+      // 갤럭시 통화 UI 는 이름 아래에 번호를 보여준다.
       expect(find.textContaining('010-'), findsOneWidget);
-      expect(find.text('거절'), findsOneWidget);
-      expect(find.text('응답'), findsOneWidget);
+      expect(find.byIcon(Icons.call), findsOneWidget);
+      expect(find.byIcon(Icons.call_end), findsOneWidget);
       // iOS 전용 보조 액션은 없어야 한다.
       expect(find.text('음성 사서함'), findsNothing);
     });
@@ -121,30 +117,19 @@ void main() {
       expect(find.text('엄마'), findsOneWidget);
       expect(find.textContaining('00:0'), findsOneWidget);
 
-      for (final label in [
-        '스피커',
-        'FaceTime',
-        '소리 끔',
-        '더 보기',
-        '종료',
-        '키패드',
-      ]) {
+      for (final label in ['스피커', '소리 끔', '키패드', '통화 추가', '종료', '더 보기']) {
         expect(find.text(label), findsOneWidget, reason: '$label 버튼이 있어야 합니다.');
       }
       expect(find.byIcon(Icons.call_end), findsOneWidget);
+      // 영상 통화(FaceTime) 버튼은 두지 않는다 (App Store 가이드라인 5.2.5).
+      expect(find.text('FaceTime'), findsNothing);
+      expect(find.text('영상 통화'), findsNothing);
     });
 
-    testWidgets('Android: 보류 포함 6버튼, FaceTime 없음', (tester) async {
+    testWidgets('Android(갤럭시형): 녹음·영상통화·블루투스·스피커·내 소리 차단·키패드', (tester) async {
       await goToActiveCall(tester, TargetPlatform.android);
 
-      for (final label in [
-        '음소거',
-        '키패드',
-        '스피커',
-        '통화 추가',
-        '보류',
-        '영상 통화',
-      ]) {
+      for (final label in ['녹음', '영상통화', '블루투스', '스피커', '내 소리 차단', '키패드']) {
         expect(find.text(label), findsOneWidget, reason: '$label 버튼이 있어야 합니다.');
       }
       expect(find.text('FaceTime'), findsNothing);
@@ -186,7 +171,11 @@ void main() {
       await tester.pumpWidget(appOn(TargetPlatform.iOS));
       await settle(tester);
 
-      // 기본 지연 30초 → 카운트다운 단계.
+      // 지연을 30초로 바꾸면 카운트다운 단계를 거친다.
+      await tester.tap(find.text('지금'));
+      await settle(tester);
+      await tester.tap(find.text('30초 후'));
+      await settle(tester);
       await tester.tap(find.byIcon(Icons.call));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(seconds: 1));
