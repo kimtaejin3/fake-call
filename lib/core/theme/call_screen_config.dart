@@ -44,8 +44,8 @@ enum AnswerMode {
   String descriptionFor(CallStyle style) {
     if (style == CallStyle.galaxy) {
       return this == AnswerMode.buttons
-          ? '초록·빨강 버튼을 한 번 눌러서'
-          : '초록·빨강 버튼을 끌어서 (갤럭시 기본)';
+          ? '수화기 버튼을 한 번 눌러서'
+          : '수화기 버튼을 끌어서 (갤럭시 기본)';
     }
     switch (this) {
       case AnswerMode.buttons:
@@ -144,8 +144,16 @@ class CallScreenConfig {
 
   static const defaults = CallScreenConfig();
 
-  static String defaultCaptionFor(CallStyle style) =>
-      style == CallStyle.android ? '수신 전화' : '휴대전화';
+  static String defaultCaptionFor(CallStyle style) {
+    switch (style) {
+      case CallStyle.ios:
+        return '휴대전화';
+      case CallStyle.android:
+        return '수신 전화';
+      case CallStyle.galaxy:
+        return '수신전화';
+    }
+  }
 
   String captionFor(CallStyle style) {
     final text = caption?.trim();
@@ -154,7 +162,9 @@ class CallScreenConfig {
 
   bool showNumberFor(CallStyle style) => showNumber ?? style != CallStyle.ios;
 
-  bool showAvatarFor(CallStyle style) => showAvatar ?? style != CallStyle.ios;
+  /// 아이폰·갤럭시는 연락처 사진이 없으면 원을 그리지 않는다.
+  bool showAvatarFor(CallStyle style) =>
+      showAvatar ?? style == CallStyle.android;
 
   /// [fallback] 은 발신자에 딸린 번호.
   String numberOr(String fallback) {

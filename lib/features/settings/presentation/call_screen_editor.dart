@@ -21,7 +21,7 @@ List<String> _captionPresetsFor(CallStyle style) {
     case CallStyle.ios:
       return const ['휴대전화', '집', '직장', '기타'];
     case CallStyle.galaxy:
-      return const ['휴대전화', '집', '직장', '수신 전화'];
+      return const ['수신전화', '휴대전화', '집', '직장'];
     case CallStyle.android:
       return const ['수신 전화', '휴대전화', '집', '직장'];
   }
@@ -29,7 +29,7 @@ List<String> _captionPresetsFor(CallStyle style) {
 
 String _secondaryDescriptionFor(CallStyle style, AnswerMode mode) {
   if (style == CallStyle.android) return '수신 화면의 메시지 보내기';
-  if (style == CallStyle.galaxy) return '아래쪽 거절 메시지 보내기';
+  if (style == CallStyle.galaxy) return '통화 어시스트·메시지 보내기';
   return mode == AnswerMode.swipe ? '슬라이더 위의 알림·메시지' : '수신 화면의 메시지 보내기·음성 사서함';
 }
 

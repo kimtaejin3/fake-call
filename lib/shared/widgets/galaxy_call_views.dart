@@ -9,10 +9,13 @@ import 'dial_pad.dart';
 
 // 갤럭시(One UI) 수신/통화 중 화면.
 //
-// 위쪽에 프로필 원·이름·번호를 가운데 정렬로 크게 두고, 아래에 초록(받기)·
-// 빨강(거절) 원 버튼을 좌우로 둔다. 받는 방식은 갤럭시 설정의 "전화 받는
-// 제스처" 처럼 밀기/누르기 중 하나다. 통화 중 버튼은 원 배경 없이 아이콘과
-// 글자만 놓는다.
+// 실제 One UI 6~7 캡처를 기준으로 맞췄다.
+// - 수신: 맨 위 작은 "수신전화", 그 아래 큰 이름과 번호. 연락처 사진이 없으면
+//   프로필 원이 없다. 아래쪽에 "통화 어시스트" 알약, 흰 원 안에 초록 수화기
+//   (받기)·빨강 수화기(거절), 맨 아래 가운데 "메시지 보내기".
+// - 통화 중: 맨 위 작은 수화기 아이콘 + 통화시간, 오른쪽 위 더보기(⋮).
+//   반투명 둥근 판 안에 녹음·영상통화·블루투스 / 스피커·내 소리 차단·키패드,
+//   그 아래 빨간 종료 원.
 
 /// 갤럭시 수신 화면.
 class GalaxyIncomingView extends StatelessWidget {
@@ -41,11 +44,20 @@ class GalaxyIncomingView extends StatelessWidget {
           config: config,
           name: name,
           number: number,
-          status: config.showCaption ? config.captionFor(CallStyle.galaxy) : '',
+          top: config.showCaption
+              ? Text(
+                  config.captionFor(CallStyle.galaxy),
+                  style: TextStyle(color: palette.textPrimary, fontSize: 15),
+                )
+              : null,
         ),
         const Spacer(),
+        if (config.showSecondaryActions) ...[
+          const GalaxyAssistPill(),
+          const SizedBox(height: 28),
+        ],
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 56),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -66,37 +78,44 @@ class GalaxyIncomingView extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 36),
+        const SizedBox(height: 40),
         if (config.showSecondaryActions)
           Column(
             children: [
-              Icon(
-                Icons.keyboard_arrow_up,
-                color: palette.textSecondary,
-                size: 22,
+              Container(
+                width: 28,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: palette.textSecondary,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
+              const SizedBox(height: 8),
               Text(
-                '거절 메시지 보내기',
-                style: TextStyle(color: palette.textSecondary, fontSize: 14),
+                '메시지 보내기',
+                style: TextStyle(color: palette.textPrimary, fontSize: 14),
               ),
             ],
           )
         else
-          const SizedBox(height: 41),
-        const SizedBox(height: 28),
+          const SizedBox(height: 30),
+        const SizedBox(height: 30),
       ],
     );
   }
 }
 
-/// 갤럭시 화면 위쪽: (프로필) + 이름 + 번호 + 상태 줄.
+/// 갤럭시 화면 위쪽: 작은 윗줄([top]) + 큰 이름 + 번호 (+ 프로필 사진 원).
+///
+/// 실제 갤럭시는 연락처 사진이 없으면 원을 그리지 않는다. 프로필을 켜면
+/// 이름 아래에 사진 원이 놓인다.
 class GalaxyCallerHeader extends StatelessWidget {
   const GalaxyCallerHeader({
     super.key,
     required this.config,
     required this.name,
     required this.number,
-    required this.status,
+    this.top,
     this.compact = false,
   });
 
@@ -104,8 +123,8 @@ class GalaxyCallerHeader extends StatelessWidget {
   final String name;
   final String number;
 
-  /// 이름 아래 줄. 수신 화면은 "휴대전화", 통화 중은 통화시간.
-  final String status;
+  /// 이름 위 작은 줄. 수신 화면은 "수신전화", 통화 중은 수화기 + 통화시간.
+  final Widget? top;
 
   /// 키패드가 올라와 위쪽을 접을 때.
   final bool compact;
@@ -116,21 +135,15 @@ class GalaxyCallerHeader extends StatelessWidget {
     const palette = CallPalette.galaxy;
     final showAvatar = config.showAvatarFor(style) && !compact;
     final showNumber = config.showNumberFor(style) && number.isNotEmpty;
-    final avatar = config.largeAvatar ? 148.0 : 96.0;
+    final avatar = config.largeAvatar ? 150.0 : 104.0;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
         children: [
-          SizedBox(height: compact ? 20 : (config.largeAvatar ? 40 : 64)),
-          if (showAvatar) ...[
-            CallerAvatar(
-              name: name,
-              size: avatar,
-              variant: CallerAvatarVariant.call,
-            ),
-            const SizedBox(height: 22),
-          ],
+          SizedBox(height: compact ? 16 : 40),
+          SizedBox(height: 22, child: Center(child: top)),
+          SizedBox(height: compact ? 10 : 22),
           Text(
             name,
             textAlign: TextAlign.center,
@@ -138,29 +151,54 @@ class GalaxyCallerHeader extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: palette.textPrimary,
-              fontSize: compact ? 26 : 34,
-              fontWeight: FontWeight.w500,
+              fontSize: compact ? 28 : 36,
+              fontWeight: FontWeight.w400,
               height: 1.2,
             ),
           ),
           if (showNumber) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               number,
-              style: TextStyle(color: palette.textSecondary, fontSize: 17),
+              style: TextStyle(color: palette.textSecondary, fontSize: 16),
             ),
           ],
-          if (status.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              status,
-              style: TextStyle(
-                color: palette.textSecondary,
-                fontSize: 15,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+          if (showAvatar) ...[
+            SizedBox(height: config.largeAvatar ? 36 : 48),
+            CallerAvatar(
+              name: name,
+              size: avatar,
+              variant: CallerAvatarVariant.call,
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One UI 6.1 부터 수신·통화 화면에 뜨는 "통화 어시스트" 알약. 모양만 낸다.
+class GalaxyAssistPill extends StatelessWidget {
+  const GalaxyAssistPill({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const palette = CallPalette.galaxy;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      decoration: BoxDecoration(
+        color: const Color(0x26FFFFFF),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.auto_awesome, color: palette.textPrimary, size: 16),
+          const SizedBox(width: 6),
+          Text(
+            '통화 어시스트',
+            style: TextStyle(color: palette.textPrimary, fontSize: 14),
+          ),
         ],
       ),
     );
@@ -301,7 +339,7 @@ class _GalaxyAnswerCircleState extends State<GalaxyAnswerCircle>
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: widget.color.withValues(alpha: (1 - t) * 0.7),
+                          color: Colors.white.withValues(alpha: (1 - t) * 0.6),
                           width: 2,
                         ),
                       ),
@@ -316,21 +354,27 @@ class _GalaxyAnswerCircleState extends State<GalaxyAnswerCircle>
               onTap: widget.draggable ? null : _trigger,
               onPanUpdate: widget.draggable ? _onPanUpdate : null,
               onPanEnd: widget.draggable ? _onPanEnd : null,
+              // 실제 갤럭시처럼 평소엔 흰 원 + 색 수화기, 끌수록 원이 그
+              // 색으로 차오르고 수화기는 흰색이 된다.
               child: Container(
                 width: _size,
                 height: _size,
                 decoration: BoxDecoration(
-                  color: widget.color,
+                  color: Color.lerp(Colors.white, widget.color, progress),
                   shape: BoxShape.circle,
                   boxShadow: const [
-                    BoxShadow(color: Color(0x33000000), blurRadius: 10),
+                    BoxShadow(color: Color(0x26000000), blurRadius: 10),
                   ],
                 ),
                 child: Transform.rotate(
                   angle: widget.icon == Icons.call
                       ? -progress * math.pi / 8
                       : 0,
-                  child: Icon(widget.icon, color: Colors.white, size: 34),
+                  child: Icon(
+                    widget.icon,
+                    color: Color.lerp(widget.color, Colors.white, progress),
+                    size: 34,
+                  ),
                 ),
               ),
             ),
@@ -375,110 +419,156 @@ class GalaxyActiveView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const palette = CallPalette.galaxy;
-    return Column(
+    return Stack(
       children: [
-        GalaxyCallerHeader(
-          config: config,
-          name: name,
-          number: number,
-          status: duration,
-          compact: showKeypad,
-        ),
-        const Spacer(),
-        if (showKeypad)
-          DialPad(palette: palette, onHide: onHideKeypad)
-        else
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    _GalaxyControl(
-                      icon: Icons.radio_button_checked,
-                      label: '통화 녹음',
-                      onTap: () {},
+        Column(
+          children: [
+            GalaxyCallerHeader(
+              config: config,
+              name: name,
+              number: number,
+              compact: showKeypad,
+              top: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.call, color: palette.textPrimary, size: 15),
+                  const SizedBox(width: 5),
+                  Text(
+                    duration,
+                    style: TextStyle(
+                      color: palette.textPrimary,
+                      fontSize: 15,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
-                    _GalaxyControl(
-                      icon: Icons.videocam_outlined,
-                      label: '영상 통화',
-                      onTap: () {},
-                    ),
-                    _GalaxyControl(
-                      icon: Icons.bluetooth,
-                      label: '블루투스',
-                      onTap: () {},
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 26),
-                Row(
-                  children: [
-                    _GalaxyControl(
-                      icon: Icons.volume_up_outlined,
-                      label: '스피커',
-                      active: speakerOn,
-                      onTap: onToggleSpeaker,
-                    ),
-                    _GalaxyControl(
-                      icon: Icons.mic_off_outlined,
-                      label: '음소거',
-                      active: micMuted,
-                      onTap: onToggleMic,
-                    ),
-                    _GalaxyControl(
-                      icon: Icons.dialpad,
-                      label: '키패드',
-                      onTap: onShowKeypad,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            if (showKeypad)
+              DialPad(palette: palette, onHide: onHideKeypad)
+            else ...[
+              if (config.showSecondaryActions) ...[
+                const GalaxyAssistPill(),
+                const SizedBox(height: 16),
               ],
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                decoration: BoxDecoration(
+                  color: const Color(0x1FFFFFFF),
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        _GalaxyControl(
+                          icon: Icons.fiber_manual_record_outlined,
+                          label: '녹음',
+                          onTap: () {},
+                        ),
+                        _GalaxyControl(
+                          icon: Icons.videocam_outlined,
+                          label: '영상통화',
+                          // 상대가 영상통화를 못 받을 때처럼 흐리게.
+                          enabled: false,
+                          onTap: () {},
+                        ),
+                        _GalaxyControl(
+                          icon: Icons.bluetooth,
+                          label: '블루투스',
+                          onTap: () {},
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        _GalaxyControl(
+                          icon: Icons.volume_up_outlined,
+                          label: '스피커',
+                          active: speakerOn,
+                          onTap: onToggleSpeaker,
+                        ),
+                        _GalaxyControl(
+                          icon: Icons.mic_off_outlined,
+                          label: '내 소리 차단',
+                          active: micMuted,
+                          onTap: onToggleMic,
+                        ),
+                        _GalaxyControl(
+                          icon: Icons.dialpad,
+                          label: '키패드',
+                          onTap: onShowKeypad,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 32),
+            SizedBox(
+              width: palette.actionButtonSize,
+              height: palette.actionButtonSize,
+              child: Material(
+                color: palette.decline,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onEnd,
+                  child: const Icon(
+                    Icons.call_end,
+                    color: Colors.white,
+                    size: 34,
+                  ),
+                ),
+              ),
             ),
-          ),
-        const SizedBox(height: 40),
-        SizedBox(
-          width: palette.actionButtonSize,
-          height: palette.actionButtonSize,
-          child: Material(
-            color: palette.decline,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onEnd,
-              child: const Icon(Icons.call_end, color: Colors.white, size: 34),
-            ),
-          ),
+            const SizedBox(height: 40),
+          ],
         ),
-        const SizedBox(height: 44),
+        // 오른쪽 위 더보기.
+        Positioned(
+          top: 36,
+          right: 12,
+          child: Icon(Icons.more_vert, color: palette.textPrimary, size: 24),
+        ),
       ],
     );
   }
 }
 
-/// 원 배경 없는 갤럭시 통화 중 버튼. 켜지면 아이콘 뒤로 반투명 원이 깔린다.
+/// 통화 중 판 안의 버튼: 원 배경 없이 아이콘과 글자. 켜지면 아이콘 뒤로
+/// 밝은 원이 깔린다.
 class _GalaxyControl extends StatelessWidget {
   const _GalaxyControl({
     required this.icon,
     required this.label,
     required this.onTap,
     this.active = false,
+    this.enabled = true,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool active;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     const palette = CallPalette.galaxy;
+    final color = enabled
+        ? palette.textPrimary
+        : palette.textPrimary.withValues(alpha: 0.4);
     return Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -489,12 +579,13 @@ class _GalaxyControl extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: active ? palette.controlActive : null,
                 ),
-                child: Icon(icon, color: palette.textPrimary, size: 28),
+                child: Icon(icon, color: color, size: 26),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 label,
-                style: TextStyle(color: palette.textPrimary, fontSize: 14),
+                maxLines: 1,
+                style: TextStyle(color: color, fontSize: 13),
               ),
             ],
           ),

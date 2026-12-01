@@ -228,9 +228,10 @@ void main() {
       );
 
       expect(find.byKey(const ValueKey('galaxy-accept')), findsOneWidget);
-      expect(find.text('휴대전화'), findsOneWidget);
+      expect(find.text('수신전화'), findsOneWidget);
       expect(find.textContaining('010-'), findsOneWidget);
-      expect(find.text('거절 메시지 보내기'), findsOneWidget);
+      expect(find.text('통화 어시스트'), findsOneWidget);
+      expect(find.text('메시지 보내기'), findsOneWidget);
     });
 
     testWidgets('밀어서 받기: 조금 끌면 그대로, 충분히 끌면 받는다', (tester) async {
@@ -265,7 +266,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('통화 녹음'), findsOneWidget);
+      expect(find.text('녹음'), findsOneWidget);
       expect(find.text('블루투스'), findsOneWidget);
     });
 
@@ -279,7 +280,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(seconds: 1));
       expect(find.byKey(const ValueKey('galaxy-decline')), findsNothing);
-      expect(find.text('통화 녹음'), findsNothing);
+      expect(find.text('녹음'), findsNothing);
     });
   });
 

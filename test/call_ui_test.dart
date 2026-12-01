@@ -97,7 +97,7 @@ void main() {
       await goToIncoming(tester, TargetPlatform.android);
 
       expect(find.text('엄마'), findsOneWidget);
-      expect(find.text('휴대전화'), findsOneWidget);
+      expect(find.text('수신전화'), findsOneWidget);
       // 갤럭시 통화 UI 는 이름 아래에 번호를 보여준다.
       expect(find.textContaining('010-'), findsOneWidget);
       expect(find.byIcon(Icons.call), findsOneWidget);
@@ -130,10 +130,10 @@ void main() {
       expect(find.text('영상 통화'), findsNothing);
     });
 
-    testWidgets('Android(갤럭시형): 녹음·영상·블루투스·스피커·음소거·키패드', (tester) async {
+    testWidgets('Android(갤럭시형): 녹음·영상통화·블루투스·스피커·내 소리 차단·키패드', (tester) async {
       await goToActiveCall(tester, TargetPlatform.android);
 
-      for (final label in ['통화 녹음', '영상 통화', '블루투스', '스피커', '음소거', '키패드']) {
+      for (final label in ['녹음', '영상통화', '블루투스', '스피커', '내 소리 차단', '키패드']) {
         expect(find.text(label), findsOneWidget, reason: '$label 버튼이 있어야 합니다.');
       }
       expect(find.text('FaceTime'), findsNothing);
