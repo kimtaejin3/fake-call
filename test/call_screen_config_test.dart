@@ -91,10 +91,6 @@ void main() {
     );
     await settle(tester);
 
-    await tester.tap(find.text('30초 후'));
-    await settle(tester);
-    await tester.tap(find.text('지금'));
-    await settle(tester);
     await tester.tap(find.byIcon(Icons.call));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(seconds: 1));

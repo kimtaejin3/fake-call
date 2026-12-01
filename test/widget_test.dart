@@ -25,6 +25,6 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: AiFakeCallApp()));
     await settle(tester);
 
-    expect(find.text('30초 후'), findsOneWidget);
+    expect(find.text('지금'), findsOneWidget);
   });
 }

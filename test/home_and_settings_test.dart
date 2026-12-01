@@ -42,10 +42,8 @@ void main() {
 
   /// 지연을 '지금'으로 바꿔 카운트다운 없이 바로 수신되게 한다.
   Future<void> setDelayToNow(WidgetTester tester) async {
-    await tester.tap(find.text('30초 후'));
-    await settle(tester);
-    await tester.tap(find.text('지금'));
-    await settle(tester);
+    // 기본값이 이미 '지금'이다.
+    expect(find.text('지금'), findsOneWidget);
   }
 
   group('홈 — 발신자 이름', () {

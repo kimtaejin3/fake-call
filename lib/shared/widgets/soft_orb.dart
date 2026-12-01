@@ -46,7 +46,7 @@ class SoftOrb extends StatefulWidget {
 
 /// 오브 지름(D)을 1 로 봤을 때의 배치 값. 앱 아이콘(store/play/src/icon.html)
 /// 과 같은 구도라 두 그림이 어긋나지 않는다.
-const _kArtWidth = 1.20;      // 폰까지 포함한 전체 폭
+const _kArtWidth = 1.20; // 폰까지 포함한 전체 폭
 const _kPhoneLeft = 0.845;
 const _kPhoneTop = 0.182;
 const _kPhoneWidth = 0.30;
@@ -156,8 +156,7 @@ class _SoftOrbState extends State<SoftOrb> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final extra = widget.size * 0.16;
-    final artWidth =
-        widget.size * (widget.holdingPhone ? _kArtWidth : 1.0);
+    final artWidth = widget.size * (widget.holdingPhone ? _kArtWidth : 1.0);
     return RepaintBoundary(
       child: SizedBox(
         width: artWidth,
@@ -333,17 +332,30 @@ class _SoftOrbState extends State<SoftOrb> with TickerProviderStateMixin {
   }) {
     // 윙크 중이면 감기는 건 윙크하는 눈 하나뿐이다.
     final closing = (_isWink && !isWinkEye) ? 0.0 : _blinkController.value;
-    final heightScale = (1.0 - 0.95 * closing).clamp(0.05, 1.0);
+    final winking = isWinkEye && _isWink;
     final eyeWidth = orbSize * 0.11;
     final eyeHeight = orbSize * 0.24;
     final bounce = _eyeBounce(orbSize, phaseOffset);
 
-    // 윙크할 때만 감은 눈 호를 띄운다(일반 깜빡임은 눌리기만 한다).
-    // 눈과 호가 같은 속도로 겹치면 전환 중간에 둘이 함께 보여 뭉개지므로,
-    // 눈이 절반 넘게 감긴 뒤에야 호가 나타나게 타이밍을 어긋낸다.
-    final arcOpacity = (isWinkEye && _isWink)
-        ? ((closing - 0.45) / 0.55).clamp(0.0, 1.0)
-        : 0.0;
+    // 일반 깜빡임: 눈이 세로로 눌렸다 펴진다.
+    // 윙크: 눈을 끝까지 누르면 높이가 폭과 같아지는 순간 동그란 점이 되고,
+    // 감은 눈 호와 함께 보여 "동그란 눈" 처럼 읽힌다. 그래서 윙크하는 눈은
+    // 알약 모양을 유지할 만큼만(폭의 1.3배 높이까지) 눌리면서 흐려지고,
+    // 그 사이 호가 겹쳐 들어와 자리를 넘겨받는다.
+    final double heightScale;
+    final double eyeOpacity;
+    final double arcOpacity;
+    if (winking) {
+      final minScale = eyeWidth * 1.3 / eyeHeight;
+      final t = Curves.easeIn.transform(closing);
+      heightScale = 1.0 - (1.0 - minScale) * t;
+      eyeOpacity = (1.0 - closing / 0.55).clamp(0.0, 1.0);
+      arcOpacity = ((closing - 0.3) / 0.45).clamp(0.0, 1.0);
+    } else {
+      heightScale = (1.0 - 0.95 * closing).clamp(0.05, 1.0);
+      eyeOpacity = 1.0;
+      arcOpacity = 0.0;
+    }
 
     return Transform.translate(
       offset: Offset(0, bounce),
@@ -353,14 +365,18 @@ class _SoftOrbState extends State<SoftOrb> with TickerProviderStateMixin {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            Container(
-              width: eyeWidth,
-              height: eyeHeight * heightScale,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(eyeWidth / 2),
+            if (eyeOpacity > 0)
+              Opacity(
+                opacity: eyeOpacity,
+                child: Container(
+                  width: eyeWidth,
+                  height: eyeHeight * heightScale,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(eyeWidth / 2),
+                  ),
+                ),
               ),
-            ),
             if (arcOpacity > 0)
               Opacity(
                 opacity: arcOpacity.clamp(0.0, 1.0),

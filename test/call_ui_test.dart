@@ -57,11 +57,7 @@ void main() {
     await tester.pumpWidget(appOn(platform));
     await settle(tester);
 
-    // 기본 지연(30초)이면 카운트다운을 기다려야 하므로 '지금'으로 바꾼다.
-    await tester.tap(find.text('30초 후'));
-    await settle(tester);
-    await tester.tap(find.text('지금'));
-    await settle(tester);
+    // 기본 지연은 '지금'이라 카운트다운 없이 바로 수신된다.
 
     await tester.tap(find.byIcon(Icons.call));
     await tester.pump(const Duration(milliseconds: 300));
@@ -175,7 +171,11 @@ void main() {
       await tester.pumpWidget(appOn(TargetPlatform.iOS));
       await settle(tester);
 
-      // 기본 지연 30초 → 카운트다운 단계.
+      // 지연을 30초로 바꾸면 카운트다운 단계를 거친다.
+      await tester.tap(find.text('지금'));
+      await settle(tester);
+      await tester.tap(find.text('30초 후'));
+      await settle(tester);
       await tester.tap(find.byIcon(Icons.call));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(seconds: 1));
