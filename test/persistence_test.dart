@@ -157,21 +157,52 @@ void main() {
     await tester.tap(find.text('↓ 위아래'));
     await settle(tester);
 
-    // 프리셋(4색)에서 출발해 하나를 빼면 직접 만든 3색이 된다.
-    await scrollEditorTo(tester, '내 색으로 만들기');
-    await tester.tap(find.byKey(const ValueKey('gradient-remove-3')));
+    // 처음엔 직접 만들기 편집기가 없다. 점선 '직접' 칸을 누르면 지금
+    // 프리셋의 처음·끝 두 색으로 시작한다.
+    expect(find.text('내 색으로 만들기'), findsNothing);
+    await scrollEditorTo(tester, '파랑');
+    await tester.ensureVisible(find.byKey(const ValueKey('background-custom')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('background-custom')));
     await settle(tester);
 
     var saved = jsonDecode(prefs.getString(PrefKeys.callScreen)!) as Map;
     expect(saved['gradientDirection'], 'vertical');
-    expect((saved['customColors'] as List).length, 3);
+    expect((saved['customColors'] as List).length, 2);
 
     // 색 추가는 4개까지.
+    await tester.ensureVisible(find.byKey(const ValueKey('gradient-add')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('gradient-add')));
+    await settle(tester);
     await tester.tap(find.byKey(const ValueKey('gradient-add')));
     await settle(tester);
     expect(find.byKey(const ValueKey('gradient-add')), findsNothing);
     saved = jsonDecode(prefs.getString(PrefKeys.callScreen)!) as Map;
     expect((saved['customColors'] as List).length, 4);
+
+    // 하나 빼면 3색.
+    await tester.drag(
+      find.byType(ListView).first,
+      const Offset(0, 120),
+    );
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('gradient-remove-3')));
+    await settle(tester);
+    saved = jsonDecode(prefs.getString(PrefKeys.callScreen)!) as Map;
+    expect((saved['customColors'] as List).length, 3);
+
+    // 프리셋을 눌렀다가 '직접'으로 돌아오면 만들던 색이 그대로다.
+    await scrollEditorTo(tester, '파랑');
+    await tester.tap(find.text('파랑'));
+    await settle(tester);
+    expect(find.text('내 색으로 만들기'), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey('background-custom')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('background-custom')));
+    await settle(tester);
+    saved = jsonDecode(prefs.getString(PrefKeys.callScreen)!) as Map;
+    expect((saved['customColors'] as List).length, 3);
 
     // 첫 번째 색을 눌러 HEX 로 직접 고른다.
     await tester.tap(find.byKey(const ValueKey('gradient-stop-0')));

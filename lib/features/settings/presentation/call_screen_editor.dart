@@ -503,15 +503,37 @@ class _RadioRow extends StatelessWidget {
 }
 
 /// 프리셋 견본 + 방향 + 직접 만들기(그라데이션 편집기).
-class _BackgroundSection extends ConsumerWidget {
+class _BackgroundSection extends ConsumerStatefulWidget {
   const _BackgroundSection({required this.config});
 
   final CallScreenConfig config;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_BackgroundSection> createState() => _BackgroundSectionState();
+}
+
+class _BackgroundSectionState extends ConsumerState<_BackgroundSection> {
+  /// 프리셋을 눌렀다가 다시 '직접'으로 돌아오면 만들던 색을 되살린다.
+  List<Color>? _lastCustom;
+
+  void _selectCustom() {
+    final config = widget.config;
+    if (config.customColors != null) return;
+    // 처음 만들 땐 지금 프리셋의 처음·끝 색 두 개로 시작한다. 4색 프리셋을
+    // 그대로 가져오면 더 넣을 자리가 없다.
+    final preset = ref.read(callBackgroundProvider).colors;
+    final start = _lastCustom ?? [preset.first, preset.last];
+    ref
+        .read(callScreenConfigProvider.notifier)
+        .update((c) => c.copyWith(customColors: () => start));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final config = widget.config;
     final preset = ref.watch(callBackgroundProvider);
     final custom = config.customColors;
+    if (custom != null) _lastCustom = custom;
     final notifier = ref.read(callScreenConfigProvider.notifier);
     final direction = config.gradientDirection;
 
@@ -545,33 +567,32 @@ class _BackgroundSection extends ConsumerWidget {
                       );
                     },
                   ),
-                if (custom != null)
-                  _Swatch(
-                    colors: custom,
-                    direction: direction,
-                    label: '직접',
-                    selected: true,
-                    onTap: () {},
-                  ),
+                _CustomSwatch(
+                  key: const ValueKey('background-custom'),
+                  colors: custom ?? _lastCustom,
+                  direction: direction,
+                  selected: custom != null,
+                  onTap: _selectCustom,
+                ),
               ],
             ),
-            const SizedBox(height: 16),
-            const _SubTitle('내 색으로 만들기'),
-            const SizedBox(height: 4),
-            const Text(
-              '동그라미를 누르면 색을 직접 고를 수 있어요. 색은 2~4개까지.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-            ),
-            const SizedBox(height: 10),
-            GradientEditor(
-              // 직접 만든 게 없으면 지금 고른 프리셋에서 출발한다 — 빈 칸에서
-              // 시작하는 것보다 조금만 바꾸고 싶은 경우가 많다.
-              colors: custom ?? preset.colors,
-              direction: direction,
-              onChanged: (colors) => notifier.update(
-                (c) => c.copyWith(customColors: () => colors),
+            if (custom != null) ...[
+              const SizedBox(height: 16),
+              const _SubTitle('내 색으로 만들기'),
+              const SizedBox(height: 4),
+              const Text(
+                '동그라미를 눌러 색을 바꾸고, +로 색을 더해요. 색은 2~4개까지.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
-            ),
+              const SizedBox(height: 10),
+              GradientEditor(
+                colors: custom,
+                direction: direction,
+                onChanged: (colors) => notifier.update(
+                  (c) => c.copyWith(customColors: () => colors),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             _PhotoBackgroundRow(config: config),
             const SizedBox(height: 4),
@@ -739,6 +760,106 @@ class _Swatch extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 배경 목록 끝의 '직접' 칸. 아직 만든 색이 없으면 점선 테두리에 +, 있으면
+/// 그 그라데이션을 점선으로 두른다.
+class _CustomSwatch extends StatelessWidget {
+  const _CustomSwatch({
+    super.key,
+    required this.colors,
+    required this.direction,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final List<Color>? colors;
+  final GradientDirection direction;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = this.colors;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '배경 색 직접 고르기',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomPaint(
+              foregroundPainter: selected
+                  ? null
+                  : const _DashedRRectPainter(color: AppColors.textSecondary),
+              child: Container(
+                width: 44,
+                height: 78,
+                decoration: BoxDecoration(
+                  gradient: colors == null ? null : direction.gradientOf(colors),
+                  color: colors == null ? AppColors.surface : null,
+                  borderRadius: BorderRadius.circular(12),
+                  border: selected
+                      ? Border.all(color: AppColors.accent, width: 3)
+                      : null,
+                ),
+                child: Icon(
+                  selected ? Icons.check : Icons.add,
+                  color: colors == null ? AppColors.textSecondary : Colors.white,
+                  size: 20,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '직접',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedRRectPainter extends CustomPainter {
+  const _DashedRRectPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(0.75),
+          const Radius.circular(12),
+        ),
+      );
+    const dash = 5.0;
+    const gap = 4.0;
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(metric.extractPath(d, d + dash), paint);
+        d += dash + gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRRectPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _SwitchRow extends StatelessWidget {
