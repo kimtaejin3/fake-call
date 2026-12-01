@@ -7,8 +7,9 @@ enum CallStyleMode {
   /// 기본값. 기기 OS 에 맞춘다 — 아이폰이면 아이폰형, 그 외는 안드로이드형.
   auto('기기에 맞춤'),
   ios('아이폰형'),
-  galaxy('갤럭시형'),
-  android('픽셀형');
+  // 화면에 다른 플랫폼 제품명을 쓰지 않는다(App Store 가이드라인 2.3.10).
+  galaxy('안드로이드형 A'),
+  android('안드로이드형 B');
 
   const CallStyleMode(this.label);
 
@@ -45,7 +46,7 @@ enum AnswerMode {
     if (style == CallStyle.galaxy) {
       return this == AnswerMode.buttons
           ? '수화기 버튼을 한 번 눌러서'
-          : '수화기 버튼을 끌어서 (갤럭시 기본)';
+          : '수화기 버튼을 끌어서 (기본)';
     }
     switch (this) {
       case AnswerMode.buttons:

@@ -116,17 +116,18 @@ class SettingsTab extends ConsumerWidget {
                 title: '통화 화면 꾸미기',
                 trailingLabel: callScreen.styleMode.label,
                 onTap: () => context.push(Routes.callScreenEditor),
+                showDivider: kAiVoiceEnabled,
               ),
-              _SettingsTile(
-                icon: Icons.record_voice_over_outlined,
-                title: 'AI 음성',
-                // 아직 내보내지 않은 기능. 고를 수 있는 척하는 대신
-                // 나중에 나온다는 것만 알린다.
-                trailingLabel: kAiVoiceEnabled ? '켜짐' : null,
-                badgeLabel: kAiVoiceEnabled ? null : '출시 예정',
-                onTap: null,
-                showDivider: false,
-              ),
+              // 아직 내보내지 않은 기능은 아예 보여주지 않는다. "출시 예정"
+              // 표시는 App Store 심사에서 미완성 기능으로 거절될 수 있다.
+              if (kAiVoiceEnabled)
+                const _SettingsTile(
+                  icon: Icons.record_voice_over_outlined,
+                  title: 'AI 음성',
+                  trailingLabel: '켜짐',
+                  onTap: null,
+                  showDivider: false,
+                ),
             ],
           ),
           const SizedBox(height: 16),
@@ -172,18 +173,14 @@ class _SettingsTile extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.trailingLabel,
-    this.badgeLabel,
     this.showDivider = true,
   });
 
   final IconData icon;
   final String title;
 
-  /// 오른쪽에 붙는 현재 값. [badgeLabel] 이 있으면 대개 생략한다.
+  /// 오른쪽에 붙는 현재 값.
   final String? trailingLabel;
-
-  /// 아직 나오지 않은 기능임을 알리는 배지 문구.
-  final String? badgeLabel;
 
   final VoidCallback? onTap;
   final bool showDivider;
@@ -212,7 +209,6 @@ class _SettingsTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (badgeLabel != null) _ComingSoonBadge(label: badgeLabel!),
                   if (trailingLabel != null)
                     Text(
                       trailingLabel!,
@@ -237,36 +233,6 @@ class _SettingsTile extends StatelessWidget {
         if (showDivider)
           const Divider(height: 1, color: AppColors.surfaceBorder),
       ],
-    );
-  }
-}
-
-/// "아직 나오지 않은 기능" 배지.
-///
-/// 회색 보조 텍스트로 적으면 그냥 현재 값처럼 읽히므로, 알약형 배경을 줘서
-/// 값이 아니라 상태 표시라는 걸 분명히 한다.
-class _ComingSoonBadge extends StatelessWidget {
-  const _ComingSoonBadge({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppColors.accent.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: AppColors.accent,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          height: 1.1,
-        ),
-      ),
     );
   }
 }

@@ -598,7 +598,7 @@ class _BackgroundSectionState extends ConsumerState<_BackgroundSection> {
             const SizedBox(height: 4),
             _SwitchRow(
               title: '움직이는 배경',
-              subtitle: '그라데이션이 천천히 일렁여요 (갤럭시 기본 배경처럼)',
+              subtitle: '그라데이션이 천천히 일렁여요',
               value: config.animatedBackground,
               onChanged: (v) =>
                   notifier.update((c) => c.copyWith(animatedBackground: v)),

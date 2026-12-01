@@ -133,7 +133,7 @@ void main() {
     await tester.tap(find.text('통화 화면 꾸미기'));
     await settle(tester);
 
-    await tester.tap(find.text('픽셀형'));
+    await tester.tap(find.text('안드로이드형 B'));
     await settle(tester);
     await scrollEditorTo(tester, '보조 버튼');
     await settle(tester);
