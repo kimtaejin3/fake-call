@@ -299,31 +299,43 @@ class _PhonePreview extends StatelessWidget {
     required this.config,
     required this.active,
     this.height = 380,
-    this.bezel = 5,
   });
 
   final CallStyle style;
   final CallScreenConfig config;
   final bool active;
   final double height;
-  final double bezel;
 
   @override
   Widget build(BuildContext context) {
+    // 검은 폰 테두리 없이, 화면만 둥근 모서리와 옅은 그림자로 띄운다.
+    final radius = BorderRadius.circular(height * 0.06);
     return Container(
       height: height,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(height * 0.074),
-        border: Border.all(color: const Color(0xFF1C1C1E), width: bezel),
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF3B2A7A).withValues(alpha: 0.18),
+            blurRadius: height * 0.06,
+            offset: Offset(0, height * 0.02),
+          ),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: AspectRatio(
-        aspectRatio: _PhoneScreen.size.width / _PhoneScreen.size.height,
-        child: IgnorePointer(
-          child: FittedBox(
-            child: SizedBox.fromSize(
-              size: _PhoneScreen.size,
-              child: _PhoneScreen(style: style, config: config, active: active),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: AspectRatio(
+          aspectRatio: _PhoneScreen.size.width / _PhoneScreen.size.height,
+          child: IgnorePointer(
+            child: FittedBox(
+              child: SizedBox.fromSize(
+                size: _PhoneScreen.size,
+                child: _PhoneScreen(
+                  style: style,
+                  config: config,
+                  active: active,
+                ),
+              ),
             ),
           ),
         ),
@@ -431,7 +443,6 @@ class _StyleCard extends StatelessWidget {
                 config: config.copyWith(styleMode: mode),
                 active: false,
                 height: 104,
-                bezel: 2.5,
               ),
               const SizedBox(height: 8),
               FittedBox(
