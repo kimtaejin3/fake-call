@@ -18,16 +18,17 @@ class ShellScreen extends StatefulWidget {
 class _ShellScreenState extends State<ShellScreen> {
   int _index = 0;
 
-  static const _tabs = [
-    HomeTab(),
-    SettingsTab(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: IndexedStack(index: _index, children: _tabs),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          const HomeTab(),
+          SettingsTab(selected: _index == 1),
+        ],
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
           color: AppColors.surface,
@@ -65,10 +66,7 @@ class _ShellScreenState extends State<ShellScreen> {
                 Icons.settings_outlined,
                 color: AppColors.textSecondary,
               ),
-              selectedIcon: const Icon(
-                Icons.settings,
-                color: AppColors.accent,
-              ),
+              selectedIcon: const Icon(Icons.settings, color: AppColors.accent),
               label: '설정',
             ),
           ],

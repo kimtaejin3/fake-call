@@ -24,12 +24,18 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>GADApplicationIdentifier</key>
+	<string>$(ADS_APP_ID)</string>
+	<key>SettingsBannerIdentifier</key>
+	<string>$(ADS_BANNER_ID)</string>
+	<key>GADDelayAppMeasurementInit</key>
+	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>통화 화면 배경으로 쓸 사진을 고르기 위해 사진에 접근합니다.</string>
+	<string>직접 고른 사진을 기기에 복사해 통화 화면 배경으로 써요. 사진은 광고에 쓰거나 외부로 보내지 않아요.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

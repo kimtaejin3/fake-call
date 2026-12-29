@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/routes.dart';
+import '../../../core/services/call_clock.dart';
 import '../../../core/services/ringtone_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/call_screen_config.dart';
@@ -51,6 +52,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
 
   /// 벨이 울려야 하는 시각. 지연이 없으면 null.
   DateTime? _ringAt;
+  late final DateTime Function() _now;
   int _remainingSeconds = 0;
   Timer? _countdownTimer;
   bool _ringtoneStarted = false;
@@ -78,7 +80,8 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
     }
 
     WidgetsBinding.instance.addObserver(this);
-    _ringAt = DateTime.now().add(Duration(seconds: delaySeconds));
+    _now = ref.read(callClockProvider);
+    _ringAt = _now().add(Duration(seconds: delaySeconds));
     _remainingSeconds = delaySeconds;
     // 1초보다 자주 확인한다. 마감시각과 틱이 어긋나 표시가 한 박자 늦게
     // 바뀌는 걸 줄인다.
@@ -94,7 +97,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
     final ringAt = _ringAt;
     if (ringAt == null || _stage == _Stage.ringing) return;
 
-    final remaining = remainingSecondsUntil(ringAt, DateTime.now());
+    final remaining = remainingSecondsUntil(ringAt, _now());
     if (remaining != _remainingSeconds) {
       setState(() => _remainingSeconds = remaining);
     }
@@ -129,7 +132,10 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen>
   }
 
   void _cancelDuringWait() {
-    // 대기 단계에서는 아직 벨소리가 울리지 않으므로 정지할 필요가 없다.
+    // 화면 전환 애니메이션 중에도 마감 틱이나 복귀 알림이 올 수 있다.
+    _countdownTimer?.cancel();
+    _ringAt = null;
+    _stopRingtone();
     ref.read(callSetupProvider.notifier).reset();
     context.go(Routes.home);
   }
