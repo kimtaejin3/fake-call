@@ -10,7 +10,7 @@ final settingsAdsProvider = Provider<SettingsAds>((_) => GoogleSettingsAds());
 typedef BannerConfig = ({String region, String timeZone, String unit});
 
 /// 기기 설정은 허용 범위를 좁히는 필터다. IP 기반 UMP 확인도 반드시 거친다.
-/// 출시 빌드에서는 해당 앱의 유럽 메시지 게시 확인까지 강제한다.
+/// 앱은 한국에서만 판매하며, 광고 요청 전 UMP 확인도 반드시 거친다.
 bool isBannerCandidate(BannerConfig config) =>
     config.region == 'KR' &&
     config.timeZone == 'Asia/Seoul' &&

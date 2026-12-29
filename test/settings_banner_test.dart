@@ -293,7 +293,7 @@ void main() {
     consent.offline = true;
     expect(await service.checkConsent(), isFalse);
   });
-  test('iOS 빌드 검사에서 릴리스 샘플 ID와 미확인 유럽 메시지를 거부한다', () async {
+  test('iOS 빌드 검사에서 릴리스 샘플 ID를 거부하고 실제 ID는 허용한다', () async {
     final config = File('ios/Flutter/Ads.xcconfig').readAsStringSync();
     String value(String name) =>
         RegExp('^$name = (.+)', multiLine: true).firstMatch(config)!.group(1)!;
@@ -301,12 +301,7 @@ void main() {
     final unit = value('ADS_TEST_BANNER_ID');
     const otherApp = 'ca-app-pub-1111111111111111~0000000000';
     const otherUnit = 'ca-app-pub-1111111111111111/0000000000';
-    Future<int> validate(
-      String mode,
-      String appId,
-      String unitId, {
-      String verified = 'YES',
-    }) async {
+    Future<int> validate(String mode, String appId, String unitId) async {
       final result = await Process.run(
         '/bin/sh',
         ['ios/Flutter/validate_ads.sh'],
@@ -316,7 +311,6 @@ void main() {
           'ADS_TEST_BANNER_ID': unit,
           'ADS_APP_ID': appId,
           'ADS_BANNER_ID': unitId,
-          'ADS_EU_MESSAGE_VERIFIED': verified,
         },
       );
       return result.exitCode;
@@ -326,10 +320,32 @@ void main() {
     expect(await validate('Debug', otherApp, otherUnit), isNot(0));
     expect(await validate('Release', app, otherUnit), isNot(0));
     expect(await validate('Release', otherApp, unit), isNot(0));
-    expect(
-      await validate('Release', otherApp, otherUnit, verified: 'NO'),
-      isNot(0),
-    );
     expect(await validate('Release', otherApp, otherUnit), 0);
+    expect(await validate('Profile', app, unit), 0);
+    expect(await validate('Profile', otherApp, otherUnit), isNot(0));
+  });
+  test('Release 설정은 실제 AdMob ID이고 Debug와 Profile은 테스트 ID다', () {
+    final config = File('ios/Flutter/Ads.xcconfig').readAsStringSync();
+    String value(String name) =>
+        RegExp('^$name = (.+)', multiLine: true).firstMatch(config)!.group(1)!;
+    expect(value('ADS_APP_ID_Release'), 'ca-app-pub-4525261509519201~3169699485');
+    expect(
+      value('ADS_BANNER_ID_Release'),
+      'ca-app-pub-4525261509519201/5306430742',
+    );
+    for (final mode in ['Debug', 'Profile']) {
+      expect(value('ADS_APP_ID_$mode'), r'$(ADS_TEST_APP_ID)');
+      expect(value('ADS_BANNER_ID_$mode'), r'$(ADS_TEST_BANNER_ID)');
+    }
+    expect(value('ADS_TEST_APP_ID'), 'ca-app-pub-3940256099942544~1458002511');
+    expect(
+      value('ADS_TEST_BANNER_ID'),
+      'ca-app-pub-3940256099942544/2934735716',
+    );
+    expect(config, isNot(contains('ADS_EU_MESSAGE_VERIFIED')));
+    expect(
+      File('ios/Flutter/validate_ads.sh').readAsStringSync(),
+      isNot(contains('ADS_EU_MESSAGE_VERIFIED')),
+    );
   });
 }

@@ -23,7 +23,6 @@ case "${CONFIGURATION:-}" in
     done
     echo "$ADS_APP_ID" | grep -Eq '^ca-app-pub-[0-9]{16}~[0-9]{10}$' || fail "앱 ID 형식을 확인하세요."
     echo "$ADS_BANNER_ID" | grep -Eq '^ca-app-pub-[0-9]{16}/[0-9]{10}$' || fail "배너 ID 형식을 확인하세요."
-    [ "$ADS_EU_MESSAGE_VERIFIED" = YES ] || fail "유럽 메시지 게시와 지역 차단 검증이 필요합니다."
     ;;
   *) fail "알 수 없는 빌드 구성입니다." ;;
 esac

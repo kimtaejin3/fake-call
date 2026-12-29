@@ -35,9 +35,15 @@ const privacy = page('핑계콜 개인정보처리방침', `
 <h2>변경</h2>
 <p>이 방침이 바뀌면 이 페이지에 시행일과 함께 알립니다.</p>`);
 
+// AdMob 앱 확인용. 개발자 웹사이트 루트의 /app-ads.txt 에서 제공한다.
+const appAds = 'google.com, pub-4525261509519201, DIRECT, f08c47fec0942fa0\n';
+
 export default {
   fetch(req) {
     const { pathname } = new URL(req.url);
+    if (pathname === '/app-ads.txt') {
+      return new Response(appAds, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
     const html = pathname.startsWith('/privacy') ? privacy : support;
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
   },
