@@ -570,7 +570,12 @@ class _CallButton extends StatelessWidget {
                 colors: AppColors.accentGradient,
               ),
             ),
-            child: const Icon(Icons.call, color: Colors.white, size: 24),
+            child: const Icon(
+              Icons.call,
+              color: Colors.white,
+              size: 24,
+              semanticLabel: '가짜 전화 시작',
+            ),
           ),
         ),
       ),

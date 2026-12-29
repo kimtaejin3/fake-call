@@ -6,10 +6,13 @@ import '../../../core/services/voice_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/router/routes.dart';
 import '../application/settings_provider.dart';
+import 'settings_banner.dart';
 
 /// 설정 탭.
 class SettingsTab extends ConsumerWidget {
-  const SettingsTab({super.key});
+  const SettingsTab({super.key, this.selected = false});
+
+  final bool selected;
 
   /// 벨소리 모드 선택 시트. 홈의 지연 선택 시트와 같은 형태를 쓴다.
   void _showRingtoneSheet(BuildContext context, WidgetRef ref) {
@@ -82,14 +85,16 @@ class SettingsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ringtoneMode = ref.watch(ringtoneModeProvider);
-    final callScreen = ref.watch(callScreenConfigProvider);
+    final style = ref.watch(
+      callScreenConfigProvider.select((c) => c.styleMode),
+    );
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        padding: const EdgeInsets.only(top: 20, bottom: 24),
         children: [
           const Padding(
-            padding: EdgeInsets.fromLTRB(4, 0, 4, 16),
+            padding: EdgeInsets.fromLTRB(24, 0, 24, 16),
             child: Text(
               '설정',
               style: TextStyle(
@@ -114,7 +119,7 @@ class SettingsTab extends ConsumerWidget {
               _SettingsTile(
                 icon: Icons.palette_outlined,
                 title: '통화 화면 꾸미기',
-                trailingLabel: callScreen.styleMode.label,
+                trailingLabel: style.label,
                 onTap: () => context.push(Routes.callScreenEditor),
                 showDivider: kAiVoiceEnabled,
               ),
@@ -136,12 +141,13 @@ class SettingsTab extends ConsumerWidget {
               _SettingsTile(
                 icon: Icons.info_outline,
                 title: '앱 정보',
-                trailingLabel: '버전 1.0.0',
+                trailingLabel: '버전 1.0.1',
                 onTap: null,
                 showDivider: false,
               ),
             ],
           ),
+          if (selected) const SettingsBanner(),
         ],
       ),
     );
@@ -156,6 +162,7 @@ class _SettingsGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
